@@ -1,0 +1,1496 @@
+﻿==========================================
+File: ArmorToughnessEnhanceSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import java.util.UUID;
+
+/**
+ * public SkillRarity rarity() {
+ *     return SkillRarity.[縺薙％縺ｧ莉･荳九・繝ｬ繧｢繝ｪ繝・ぅ繧定ｨｭ螳咯;
+ * }
+ * 繝ｬ繧｢繝ｪ繝・ぅ荳隕ｧ
+ * COMMON(繝・ヵ繧ｩ繝ｫ繝・
+ * RARE
+ * HYPE
+ * EPIC
+ * EXTEND
+ */
+@AutoSkill(numericId = 776)
+public class ArmorToughnessEnhanceSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "armor_toughness_enhance");
+
+    private static final UUID U_HEAD  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b201");
+    private static final UUID U_CHEST = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b202");
+    private static final UUID U_LEGS  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b203");
+    private static final UUID U_FEET  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b204");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        // 10遘偵↓1蝗槭□縺第峩譁ｰ・・0tps諠ｳ螳夲ｼ・
+        if ((player.tickCount % 200) != 0) return;
+
+        int n = Math.max(ctx.getLevel(), 1);
+        int bonusToughness = (int) Math.floor(2.0 * n - Math.sqrt(2.0 * n));
+
+        UUID uuid = uuidFor(ctx.getSlot());
+        if (uuid == null) return;
+
+        AttributeInstance inst = player.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (inst == null) return;
+
+        inst.removeModifier(uuid);
+
+        if (bonusToughness <= 0) return;
+
+        inst.addTransientModifier(new AttributeModifier(
+                uuid,
+                "expansionskills:armor_toughness_enhance",
+                bonusToughness,
+                AttributeModifier.Operation.ADDITION
+        ));
+    }
+
+    private static UUID uuidFor(SkillSlot slot) {
+        return switch (slot) {
+            case HELMET -> U_HEAD;
+            case CHEST -> U_CHEST;
+            case LEGS -> U_LEGS;
+            case BOOTS -> U_FEET;
+            default -> null;
+        };
+    }
+}
+
+==========================================
+File: ArsonistSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.AutoSkill;
+import com.div.expansionskills.skill.ExSkill;
+import com.div.expansionskills.skill.SkillContext;
+import com.div.expansionskills.skill.SkillRole;
+import com.div.expansionskills.skill.SkillSlot;
+import com.div.expansionskills.skill.SkillTrigger;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.EnumSet;
+
+/**
+ * 謾ｾ轣ｫ鬲・
+ * - 轣ｫ謇鍋浹縺ｨ謇薙■驥代↓莉倅ｸ取Φ螳・ * - 繝｡繧､繝ｳ繝上Φ繝峨〒謾ｻ謦・☆繧九→蟇ｾ雎｡繧堤匱轣ｫ縺輔○繧・ */
+@AutoSkill(numericId = 110)
+public class ArsonistSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "arsonist");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_ATTACK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onAttack(SkillContext ctx, LivingHurtEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        if (!ctx.getSourceStack().is(Items.FLINT_AND_STEEL)) return;
+
+        LivingEntity target = event.getEntity();
+
+        int level = Math.max(ctx.getLevel(), 1);
+        int seconds = 3 * level;
+        target.setSecondsOnFire(seconds);
+
+        }
+    }
+
+
+
+==========================================
+File: BlinkTeleportSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 211)
+public class BlinkTeleportSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "blink_teleport");
+
+    @Override
+    public ResourceLocation id() { return ID; }
+
+    @Override
+    public SkillRole role() { return SkillRole.ACTIVE; } // Tooltip蛻・｡槭→縺ｯ蛻･縲ら匱蜍輔・騾壼ｸｸ繧ｹ繧ｭ繝ｫ縺ｨ縺励※謇ｱ縺・
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EPIC;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    /**
+     * 騾壼ｸｸ繧ｹ繧ｭ繝ｫ・壼承繧ｯ繝ｪ繝・け縺ｧ逋ｺ蜍・
+     * Runtime縺・RightClickItem 繧呈ｸ｡縺励※縺上ｋ蜑肴署縺ｮ螳溯｣・・
+     * 繧ゅ＠ RightClickBlock 縺励°譚･縺ｪ縺・↑繧峨ヽuntime蛛ｴ縺ｧ縺薙・繝｡繧ｽ繝・ラ縺悟他縺ｰ繧後ｋ繧医≧縺ｫ縺吶ｋ縺九・
+     * 縺ゅｋ縺・・荳九・縲瑚｣懷勧繝｡繧ｽ繝・ラ縲阪ｒ RightClickBlock 縺九ｉ繧ょ他縺ｶ繧医≧縺ｫ縺吶ｋ縲・
+     */
+    @Override
+    public void onRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        runBlink(ctx, event);
+    }
+
+    // 窶ｻEx驕狗畑縺ｯ縺励↑縺・・縺ｧ遨ｺ縺ｧOK・医◆縺縺由untime縺瑚ｪ､縺｣縺ｦ縺薙▲縺｡繧貞他繧薙〒縺・ｋ縺ｪ繧臥匱蜍輔＠縺ｪ縺・ｼ・
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        // no-op
+    }
+
+    private void runBlink(SkillContext ctx, PlayerInteractEvent event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 縲悟殴縺ｫ莉倥￠繧区Φ螳壹阪↑繧画ｮ九☆縲る％蜈ｷ蜈ｨ闊ｬ縺ｧ菴ｿ縺・◆縺・↑繧峨％縺ｮif繧呈ｶ医☆
+        if (!(ctx.getSourceStack().getItem() instanceof SwordItem)) return;
+
+        // 繧ｳ繧ｹ繝茨ｼ亥ｿ・ｦ√↑繧芽ｪｿ謨ｴ・・
+        if (player.getFoodData().getFoodLevel() <= 0) return;
+
+        Level level = player.level();
+
+        // 隕也ｷ壽婿蜷代↓譛螟ｧ14m
+        Vec3 start = player.getEyePosition();
+        Vec3 end = start.add(player.getLookAngle().scale(14));
+
+        HitResult hit = level.clip(new ClipContext(
+                start, end,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+
+        Vec3 target = hit.getLocation();
+
+        // 繝悶Ο繝・け縺ｫ蠖薙◆縺｣縺溷ｴ蜷茨ｼ壼ｽ薙◆縺｣縺滄擇縺ｮ縲梧焔蜑搾ｼ育ｩｺ豌怜・・峨阪∈縺壹ｉ縺・
+        if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
+            Direction dir = bhr.getDirection();
+            BlockPos bp = bhr.getBlockPos().relative(dir);
+            target = Vec3.atBottomCenterOf(bp);
+        }
+
+        // 螢∝・髦ｲ豁｢・郁ｶｳ蜈・ｼ矩ｭ・・
+        BlockPos feet = BlockPos.containing(target);
+        BlockPos head = feet.above();
+
+        if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) return;
+        if (!level.getBlockState(head).getCollisionShape(level, head).isEmpty()) return;
+
+        // 螳溯｡・
+        player.teleportTo(target.x, target.y, target.z);
+
+        // 遨ｺ閻ｹ豸郁ｲｻ・哥oodData.eat 縺ｯ譛ｬ譚･蜉邂礼畑縺ｪ縺ｮ縺ｧ縲√％縺薙′蜉ｹ縺九↑縺・謖吝虚縺梧ｪ縺励＞縺ｪ繧牙挨譁ｹ蠑上↓蛻・崛
+        player.getFoodData().eat(-1, 0);
+
+        // 1遘偵け繝ｼ繝ｫ
+        ctx.setCooldownTicks(20);
+
+        // 蜿ｳ繧ｯ繝ｪ繝・け繧呈ｶ郁ｲｻ・井ｻ門・逅・→遶ｶ蜷医＠縺ｫ縺上￥・・
+        event.setCanceled(true);
+        if (event instanceof PlayerInteractEvent.RightClickItem) {
+            ((PlayerInteractEvent.RightClickItem) event).setCancellationResult(InteractionResult.SUCCESS);
+        } else if (event instanceof PlayerInteractEvent.RightClickBlock) {
+            ((PlayerInteractEvent.RightClickBlock) event).setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+}
+
+==========================================
+File: ContinuousConmatSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.food.FoodData;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 邯咏ｶ壽姶髣俶橿豕・
+ * - 繧ｭ繝ｫ譎ゅ↓HP縺ｨ貅閻ｹ蠎ｦ繧貞屓蠕ｩ
+ */
+@AutoSkill(numericId = 140)
+public class ContinuousConmatSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "continuous_combat");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_KILL);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 縺ｩ縺薙↓莉倥＞縺ｦ縺・※繧０K
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onKill(SkillContext ctx, LivingDeathEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+
+        int level = Math.max(ctx.getLevel(), 1);
+
+        // HP蝗槫ｾｩ・・ = 1繝上・繝茨ｼ・        float healAmount = 3.5F * level;
+        player.heal(healAmount);
+
+        // 貅閻ｹ蠎ｦ蝗槫ｾｩ・・ = 閧・蛟九・繧難ｼ・        int foodAmount = 2 * level;
+        FoodData foodData = player.getFoodData();
+        float saturation = 0.4F * level;
+        foodData.eat(foodAmount, saturation);
+    }
+}
+
+==========================================
+File: DefenseReinforcementSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import java.util.UUID;
+
+@AutoSkill(numericId = 775)
+public class DefenseReinforcementSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "defense_reinforcement");
+
+    // 繧ｹ繝ｭ繝・ヨ縺斐→縺ｫ蝗ｺ螳啅UID・磯㍾隍・ｻ倅ｸ弱・谿狗蕗髦ｲ豁｢縺ｮ隕・ｼ・
+    private static final UUID U_HEAD  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a101");
+    private static final UUID U_CHEST = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a102");
+    private static final UUID U_LEGS  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a103");
+    private static final UUID U_FEET  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a104");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        // 10遘偵↓1蝗槭□縺第峩譁ｰ・・0tps諠ｳ螳夲ｼ・
+        if ((player.tickCount % 200) != 0) return;
+
+        int n = Math.max(ctx.getLevel(), 1);
+        int bonusArmor = (int) Math.floor(n * Math.sqrt(n));
+
+        UUID uuid = uuidFor(ctx.getSlot());
+        if (uuid == null) return;
+
+        AttributeInstance inst = player.getAttribute(Attributes.ARMOR);
+        if (inst == null) return;
+
+        // 閾ｪ蛻・・UUID縺縺代・豈主屓豸医＠縺ｦ縺九ｉ莉倥￠逶ｴ縺呻ｼ井ｻ倥￠譖ｿ縺医・繝ｬ繝吶Ν螟牙喧縺ｫ霑ｽ蠕難ｼ・
+        inst.removeModifier(uuid);
+
+        if (bonusArmor <= 0) return;
+
+        inst.addTransientModifier(new AttributeModifier(
+                uuid,
+                "expansionskills:defense_reinforcement",
+                bonusArmor,
+                AttributeModifier.Operation.ADDITION
+        ));
+    }
+
+    private static UUID uuidFor(SkillSlot slot) {
+        return switch (slot) {
+            case HELMET -> U_HEAD;
+            case CHEST -> U_CHEST;
+            case LEGS -> U_LEGS;
+            case BOOTS -> U_FEET;
+            default -> null;
+        };
+    }
+}
+
+==========================================
+File: DemolitionSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 逋ｺ遐ｴ:
+ * - 繝励Ξ繧､繝､繝ｼ縺後く繝ｫ繧貞叙縺｣縺滉ｽ咲ｽｮ縺ｧ辷・匱繧定ｵｷ縺薙☆
+ * - QOL縺御ｸ九′繧九・縺ｧ蝨ｰ蠖｢遐ｴ螢翫・辟｡縺・ */
+@AutoSkill(numericId = 130)
+public class DemolitionSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "demolition");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_KILL);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 縺ｩ縺薙↓莉倥＞縺ｦ縺・※繧ら匱蜍募庄閭ｽ
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onKill(SkillContext ctx, LivingDeathEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null) {
+            return;
+        }
+        LivingEntity victim = event.getEntity();
+        Level level = victim.level();
+
+        if (level.isClientSide()) {
+            return;
+        }
+
+        int skillLevel = Math.max(ctx.getLevel(), 1);
+        // 辷・匱螽∝鴨縺ｯ繝ｬ繝吶Ν縺ｫ蠢懊§縺ｦ蟆代＠莨ｸ縺ｰ縺呻ｼ・NT=4.0 縺上ｉ縺・ｒ繧､繝｡繝ｼ繧ｸ・・        float power = 2.5F + skillLevel;
+
+        level.explode(
+                player,
+                victim.getX(),
+                victim.getY(),
+                victim.getZ(),
+                power,
+                Level.ExplosionInteraction.NONE
+        );
+    }
+}
+
+==========================================
+File: ForbiddenThunderSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import java.util.EnumSet;
+//蝨ｧ蛟堤噪陬ｽ蝨ｧ蜉・邨ら乢縺ｾ縺ｧ騾夂畑縺吶ｋ迸ｬ髢鍋↓蜉・
+//Shift蜿ｳ繧ｯ繝ｪ繝・け縺ｧ蜻ｨ蝗ｲ縺ｫ謾ｻ謦・鴨蜿ら・縺ｮ髮ｷ繧帝剄繧峨☆
+@AutoSkill(numericId = 212)
+public class ForbiddenThunderSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "forbidden_thunder");
+
+    @Override
+    public ResourceLocation id() { return ID; }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.HYPE;
+    }
+    @Override
+    public SkillRole role() { return SkillRole.ACTIVE; }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.SHIFT_RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+        if (!(ctx.getSourceStack().getItem() instanceof SwordItem)) return;
+
+        int lv = Math.min(ctx.getLevel(), 5);
+        double radius = 14 + lv;
+
+        Level level = player.level();
+
+        AABB area = new AABB(
+                player.getX() - radius, player.getY() - radius, player.getZ() - radius,
+                player.getX() + radius, player.getY() + radius, player.getZ() + radius
+        );
+
+        double atk = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double mul = Math.min(1.5 + lv * 0.5, 2.5);
+        float damage = (float)(atk * mul);
+
+        for (LivingEntity e : level.getEntitiesOfClass(
+                LivingEntity.class, area,
+                ent -> ent != player && ent.isAlive()
+        )) {
+            // 隕冶ｦ夂畑 髮ｷ
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                bolt.moveTo(e.position());
+                level.addFreshEntity(bolt);
+            }
+
+            // 繝繝｡繝ｼ繧ｸ縺ｯ迢ｬ遶・
+            e.hurt(level.damageSources().lightningBolt(), damage);
+        }
+
+        ctx.setCooldownTicks(20);
+        event.setCanceled(true);
+    }
+}
+
+==========================================
+File: GamblingLifeSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.EnumSet;
+import java.util.List;
+
+import com.div.expansionskills.skill.AutoSkill;
+
+// 繧ｹ繧ｭ繝ｫ蜷榊多縺後￠縺ｮ雉ｭ蜊壹∵判謦・☆繧九◆縺ｳ遒ｺ邇・〒辷・匱縺吶ｋ
+// 辷・匱縺ｮ閾ｪ蛯ｷ繝繝｡繝ｼ繧ｸ縺ｯ譛螟ｧ菴灘鴨35%+迴ｾ蝨ｨ菴灘鴨35%+12繝繝｡繝ｼ繧ｸ
+// 縺｡繧・ｓ縺ｨ蟇ｾ遲悶＠縺ｦ繧ょ､壼・豁ｻ縺ｬ
+@AutoSkill(numericId = 200)
+public class GamblingLifeSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "gambling_life");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_ATTACK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onAttack(SkillContext ctx, LivingHurtEvent event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 閾ｪ辷・｢ｺ邇・ｼ・v1=7%, Lv3=4%・・        int lv = Math.max(ctx.getLevel(), 1);
+        float chance = calcChance(lv);
+
+        if (player.getRandom().nextFloat() < chance) {
+            Level level = player.level();
+
+            // 窶懷､ｧ辷・匱窶晄─・啜NT(4)繧医ｊ螟ｧ縺阪ａ縲ょｿ・ｦ√↑繧峨％縺薙□縺題ｪｿ謨ｴ縲・            float power = 8.0F;
+
+            level.explode(
+                    player,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    power,
+                    Level.ExplosionInteraction.NONE
+            );
+
+            // 辷・匱縺ｫ繧医ｋ閾ｪ蛯ｷ繝繝｡繝ｼ繧ｸ・井ｻ墓ｧ假ｼ・            // 譛螟ｧ菴灘鴨35% + 迴ｾ蝨ｨ菴灘鴨35% + 12
+            float selfDamage = (player.getMaxHealth() * 0.35F) + (player.getHealth() * 0.35F) + 12.0F;
+            DamageSource src = player.damageSources().generic();
+            player.hurt(src, selfDamage);
+        }
+    }
+
+    @Override
+    public List<String> tooltipDescriptionKeys() {
+        var rl = id();
+        return List.of(
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.1",
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.2",
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.3"
+        );
+    }
+
+    private static float calcChance(int lv) {
+        // Lv1=0.07, Lv2=0.055, Lv3=0.04, Lv4+=0.04・井ｸ矩剞4%・・        float c = 0.07F - (lv - 1) * 0.015F;
+        if (c < 0.04F) c = 0.04F;
+        return c;
+    }
+}
+
+==========================================
+File: InheritedMythSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+// 雜・ｿ繝ｬ繧｢繧ｹ繧ｭ繝ｫ縲り蝉ｹ・ｒ螳溯ｳｪ逧・↑辟｡髯舌↓縺吶ｋ縲ょ・逅・→縺励※縺ｯ縲・遘偵↓荳蠎ｦ閠蝉ｹ・ｒ譛螟ｧ縺ｫ謌ｻ縺・@AutoSkill(numericId = 1)
+public class InheritedMythSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "inherited_myth");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 5遘偵↓1蝗槭□縺大虚縺九☆・・ASSIVE縺ｯ豈守ｧ偵↑縺ｮ縺ｧ繧ｯ繝ｼ繝ｫ繝繧ｦ繝ｳ縺ｧ髢灘ｼ輔￥・・        // 縺薙％縺ｧ cooldownTicks 繧定ｨｭ螳壹☆繧九→縲ヾkillPassiveTickEvents 蛛ｴ縺・Capability 縺ｫ譖ｸ縺・※縺上ｌ繧玖ｨｭ險・        ctx.setCooldownTicks(100);
+
+        ItemStack stack = ctx.getSourceStack();
+        if (stack == null || stack.isEmpty()) return;
+
+        if (!stack.isDamageableItem()) return;
+        if (stack.getDamageValue() <= 0) return;
+
+        // 閠蝉ｹ・怙螟ｧ蝗槫ｾｩ・・繝繝｡繝ｼ繧ｸ蛟､繧・・・        stack.setDamageValue(0);
+    }
+}
+
+==========================================
+File: InstantBrewPoisonSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 223)
+public class InstantBrewPoisonSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "instant_brew_poison");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        Level level = player.level();
+
+        int skillLv = Math.max(ctx.getLevel(), 1);
+        int durationTicks = (skillLv * 15 + 30) * 20;
+        int amplifier = skillLv - 1;
+
+        // 繧ｹ繝励Λ繝・す繝･繝昴・繧ｷ繝ｧ繝ｳ逕滓・
+        ItemStack potion = new ItemStack(Items.SPLASH_POTION);
+        potion.getOrCreateTag().putString("Potion", "minecraft:water");
+
+        MobEffectInstance poison =
+                new MobEffectInstance(MobEffects.POISON, durationTicks, amplifier);
+
+        net.minecraft.world.item.alchemy.PotionUtils.setCustomEffects(
+                potion, java.util.List.of(poison)
+        );
+
+        // 謚墓憧
+        Vec3 look = player.getLookAngle();
+        var entity = new net.minecraft.world.entity.projectile.ThrownPotion(level, player);
+        entity.setItem(potion);
+        entity.shoot(look.x, look.y, look.z, 1.2F, 0.5F);
+        level.addFreshEntity(entity);
+
+        ctx.setCooldownTicks(20);
+        event.setCanceled(true);
+    }
+}
+
+==========================================
+File: PestClock.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+import java.util.List;
+
+@AutoSkill(numericId = 4)
+public class PestClock
+        implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "pest_clock");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.SHIFT_RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.EX;
+    }
+
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        int skillLv = Math.max(ctx.getLevel(), 1);
+
+        // 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝 15遘・
+        ctx.setCooldownTicks(15 * 20);
+
+        Level level = player.level();
+
+        // 遽・峇 20m・亥濠蠕・ｼ・
+        double radius = 20.0;
+        double r2 = radius * radius;
+
+        BlockPos p = player.blockPosition();
+        var box = player.getBoundingBox().inflate(radius);
+
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e.isAlive()
+                        && e != player
+                        && !e.isAlliedTo(player)
+                        && player.canAttack(e)
+                        && player.distanceToSqr(e) <= r2
+        );
+
+        if (targets.isEmpty()) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
+        for (LivingEntity target : targets) {
+            MobEffectInstance poison = target.getEffect(MobEffects.POISON);
+
+            // 譚｡莉ｶ: 豈偵ｒ謖√▲縺ｦ縺・↑縺・竊・繧ｹ繧ｭ繝ｫLv縺ｨ蜷悟､縺ｮ豈偵ｒ15遘剃ｻ倅ｸ・
+            if (poison == null) {
+                int duration = 15 * 20;
+                int amplifier = skillLv - 1;
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, duration, amplifier));
+                continue;
+            }
+
+            // 譚｡莉ｶ: 豈偵ｒ謖√▲縺ｦ縺・ｋ 竊・谿九ｊ繝繝｡繝ｼ繧ｸ邂怜・ 竊・Lv * 300% 蛟阪・繝繝｡繝ｼ繧ｸ 竊・豈貞炎髯､
+            float remainingPoisonDamage = estimateRemainingPoisonDamage(poison);
+
+            float damage = remainingPoisonDamage * (skillLv * 3.0f);
+
+            // 縲碁亟蠕｡蜉帙↑縺ｩ繧堤┌隕悶搾ｼ・armor/閠先ｧ/霆ｽ貂帙ｒ騾壹＆縺ｪ縺・ｈ縺・↓縲∫峩謗･HP繧貞炎繧・
+            // ・・urt() 繧剃ｽｿ縺・→髦ｲ蜈ｷ繧・先ｧ縺ｧ貂帙ｋ蜿ｯ閭ｽ諤ｧ縺後≠繧九◆繧・ｼ・
+            float newHp = target.getHealth() - damage;
+            target.removeEffect(MobEffects.POISON);
+
+            if (newHp <= 0.0f) {
+                // kill・亥次蝗謇ｱ縺・・繝励Ξ繧､繝､繝ｼ・・
+                target.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+            } else {
+                target.setHealth(newHp);
+            }
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /**
+     * 豈偵・縲梧ｮ九ｊ繝繝｡繝ｼ繧ｸ縲阪ｒ讎らｮ励☆繧九・
+     * Poison縺ｯ蝓ｺ譛ｬ縲御ｸ螳夐俣髫斐＃縺ｨ縺ｫ 1 繝繝｡繝ｼ繧ｸ縲阪↑縺ｮ縺ｧ縲・
+     * 谿九ｊduration / tickInterval 縺ｧ谿九ｊ繝偵ャ繝域焚繧貞・縺励※ 1繝繝｡/繝偵ャ繝医〒遨阪・縲・
+     */
+    private static float estimateRemainingPoisonDamage(MobEffectInstance poison) {
+        int duration = poison.getDuration();
+        int amp = poison.getAmplifier();
+
+        // Vanilla縺ｮ豈抵ｼ夐俣髫斐・ 25 >> amp・・mp縺碁ｫ倥＞縺ｻ縺ｩ騾溘＞・・
+        // 荳矩剞1tick
+        int interval = 25 >> Math.min(amp, 30);
+        if (interval < 1) interval = 1;
+
+        int remainingHits = duration / interval;
+        if (remainingHits < 0) remainingHits = 0;
+
+        // 1繝偵ャ繝・1繝繝｡繝ｼ繧ｸ縺ｨ縺励※讎らｮ・
+        return (float) remainingHits;
+    }
+}
+
+==========================================
+File: ReassuranceSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+//繧ｹ繧ｭ繝ｫ蜷阪・螳牙ｿ・─縲る亟蠕｡蜉帙′20莉･荳翫↑繧・遘偵↓2繝上・繝・P繧貞屓蠕ｩ縺吶ｋ縲ゅ§縺､縺ｯ縺ｨ縺ｦ繧ょｼｷ縺・@AutoSkill(numericId = 160)
+public class ReassuranceSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "reassurance");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 譚｡莉ｶ・夐亟蠕｡蜉・0莉･荳奇ｼ磯亟蜈ｷ縺ｪ縺ｩ縺ｧ蠅励∴繧区怙邨ょ､・・        if (player.getArmorValue() < 20) {
+            return;
+        }
+
+        // 5遘偵↓1蝗・        ctx.setCooldownTicks(100);
+
+        // 邱ｩ繧・°縺ｫ蝗槫ｾｩ・・繝上・繝・= 4.0F
+        if (player.getHealth() < player.getMaxHealth()) {
+            player.heal(4.0F);
+        }
+    }
+}
+
+==========================================
+File: SearchSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+
+import java.util.EnumSet;
+import java.util.List;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 繧ｵ繝ｼ繝・
+ * - 繝倥Ν繝｡繝・ヨ縺ｫ莉倅ｸ・ * - PASSIVE_TICK 縺ｧ蜻ｨ蝗ｲ 18m 縺ｮ謨ｵ縺ｫ逋ｺ蜈峨ｒ莉倅ｸ弱＠邯壹￠繧・ * - 繝ｬ繝吶Ν縺ｮ讎ょｿｵ辟｡縺・ */
+@AutoSkill(numericId = 120)
+public class SearchSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "search");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 鬆ｭ陬・ｙ縺ｫ莉倥＞縺ｦ縺・ｋ縺ｨ縺阪□縺第怏蜉ｹ
+        return EnumSet.of(SkillSlot.HELMET);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        // 莉倅ｸ惹ｽ咲ｽｮ繧ゅ・繝ｫ繝｡繝・ヨ髯仙ｮ・        return EnumSet.of(SkillSlot.HELMET);
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        var player = ctx.getPlayer();
+        var level = player.level();
+        if (level.isClientSide()) {
+            return;
+        }
+
+        int skillLevel = Math.max(ctx.getLevel(), 1);
+        double radius = 18.0D;
+        int duration = 40; // 2遘堤ｨ句ｺｦ繧貞ｮ壽悄逧・↓譖ｴ譁ｰ
+
+        var aabb = player.getBoundingBox().inflate(radius);
+        List<LivingEntity> targets = level.getEntitiesOfClass(
+                LivingEntity.class,
+                aabb,
+                e -> e instanceof Enemy && e.isAlive() && e != player
+        );
+
+        for (LivingEntity target : targets) {
+            target.addEffect(new MobEffectInstance(
+                    MobEffects.GLOWING,
+                    duration,
+                    0,
+                    true,   // ambient
+                    false   // showParticles
+            ));
+        }
+    }
+}
+
+==========================================
+File: ShortRangeTransferSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 230)
+public class ShortRangeTransferSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "short_range_transfer");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        Level level = player.level();
+
+        if (level.isClientSide) return;
+        if (player.isSpectator()) return;
+
+        // 莉倅ｸ主ｯｾ雎｡・壼殴 or 繝斐ャ繧ｱ繝ｫ・医Γ繧､繝ｳ繝上Φ繝会ｼ・
+        ItemStack main = player.getMainHandItem();
+        if (main.isEmpty()) return;
+
+        boolean isSword = main.getItem() instanceof SwordItem;
+        boolean isPickaxe = main.getItem() instanceof PickaxeItem;
+        if (!isSword && !isPickaxe) return;
+
+        // 繧ｪ繝輔ワ繝ｳ繝会ｼ啜NT or 繝槭げ繝槭ヰ繧ｱ繝・
+        ItemStack off = player.getOffhandItem();
+        if (off.isEmpty()) return;
+
+        boolean offIsTnt = off.is(Items.TNT);
+        boolean offIsLavaBucket = off.is(Items.LAVA_BUCKET);
+        if (!offIsTnt && !offIsLavaBucket) return;
+
+        // 霍晞屬・壼渕譛ｬ14m縲√ヴ繝・こ繝ｫ縺ｪ繧・4m
+        double maxDist = 14.0 + (isPickaxe ? 4.0 : 0.0);
+
+        Vec3 eye = player.getEyePosition(1.0F);
+        Vec3 look = player.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(maxDist));
+
+        BlockHitResult hit = level.clip(new ClipContext(
+                eye, end,
+                ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+
+        // ===== 繝槭げ繝槭ヰ繧ｱ繝・=====
+        if (offIsLavaBucket) {
+            // 14m莉･蜀・↓繝悶Ο繝・け縺檎┌縺代ｌ縺ｰ荳咲匱・域ｶ郁ｲｻ縺ｪ縺暦ｼ・
+            if (hit.getType() != HitResult.Type.BLOCK) return;
+
+            BlockPos basePos = hit.getBlockPos();
+            Direction face = hit.getDirection();
+            BlockPos placePos = basePos.relative(face);
+
+            // 鄂ｮ縺代↑縺・↑繧我ｸ咲匱・域ｶ郁ｲｻ縺ｪ縺暦ｼ・
+            if (!level.isInWorldBounds(placePos)) return;
+            if (!level.getBlockState(placePos).isAir()) return;
+            if (!player.mayUseItemAt(placePos, face, off)) return;
+
+            level.setBlock(placePos, Blocks.LAVA.defaultBlockState(), 3);
+
+            // 繝槭げ繝槭ヰ繧ｱ繝・竊・繝舌こ繝・ｼ域・蜉滓凾縺ｮ縺ｿ・・
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.BUCKET));
+
+            ctx.setCooldownTicks(20);
+            return;
+        }
+
+        // ===== TNT・亥叉辷・ｴ + 蝨ｰ蠖｢遐ｴ螢翫↑縺暦ｼ・====
+        Vec3 boomPos;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            Vec3 loc = hit.getLocation();
+            Vec3 n = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+            boomPos = loc.add(n.scale(0.35)); // 蟆代＠螟悶∈
+        } else {
+            boomPos = end; // 譛螟ｧ霍晞屬蝨ｰ轤ｹ
+        }
+
+        // TNT逶ｸ蠖薙・螽∝鴨=4.0F縲∫↓縺ｯ蜃ｺ縺輔↑縺・∝慍蠖｢遐ｴ螢翫↑縺・
+        level.explode(
+                player,
+                boomPos.x, boomPos.y, boomPos.z,
+                4.0F,
+                false,
+                Level.ExplosionInteraction.NONE
+        );
+
+        // TNT豸郁ｲｻ・・蛟具ｼ・
+        off.shrink(1);
+
+        ctx.setCooldownTicks(20);
+    }
+}
+
+==========================================
+File: ThunderThunderSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+//繧ｹ繧ｭ繝ｫ蜷阪・髮ｻ髮ｻ霓滄峭縲り・霄ｫ縺ｫ髮ｷ縺碁剄繧九′縲√°繧上ｊ縺ｫ繝ｬ繝吶Ν縺ｫ蠢懊§縺溘お繝輔ぉ繧ｯ繝医ｒ蠕励ｋ
+@AutoSkill(numericId = 150)
+public class ThunderThunderSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "thunder_thunder");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        int lv = Math.max(ctx.getLevel(), 1);
+
+        // 繧ｯ繝ｼ繝ｫ繝繧ｦ繝ｳ・・0遘抵ｼ俄ｦ荳崎ｦ√↑繧・縺ｫ縺励※OK
+        ctx.setCooldownTicks(200);
+
+        // 髮ｷ繧定・蛻・↓關ｽ縺ｨ縺呻ｼ医し繝ｼ繝舌・髯仙ｮ夲ｼ・        if (player.level() instanceof ServerLevel serverLevel) {
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
+            if (bolt != null) {
+                bolt.moveTo(player.getX(), player.getY(), player.getZ());
+                serverLevel.addFreshEntity(bolt);
+            }
+        }
+
+        // 繝舌ヵ莉倅ｸ趣ｼ壽凾髢薙→蠑ｷ縺輔・繝ｬ繝吶Ν萓晏ｭ・        // 蜉ｹ譫懈凾髢難ｼ・0+lv莠御ｹ・5遘・        int duration = 600 + (lv*lv + 5) * 60;
+
+        // 繧｢繝ｳ繝暦ｼ哭v1=0, Lv2=0, Lv3=1, Lv4=1窶ｦ・域･縺ｫ蠑ｷ縺上↑繧企℃縺弱↑縺・ｈ縺・椛蛻ｶ・・        int amp = (lv >= 3) ? 1 : 0;
+
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, amp, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, amp, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, amp, true, true));
+    }
+}
+
+==========================================
+File: WingsOfFreedomSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 2)
+public class WingsOfFreedomSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "wings_of_freedom");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        if (!player.getAbilities().mayfly) {
+            player.getAbilities().mayfly = true;
+            player.onUpdateAbilities();
+        }
+    }
+}
+

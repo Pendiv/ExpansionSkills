@@ -1,0 +1,4006 @@
+﻿==========================================
+File: ExpansionSkills.java
+==========================================
+package com.div.expansionskills;
+
+import com.div.expansionskills.registory.ModBlocks;
+import com.div.expansionskills.registory.ModItems;
+import com.div.expansionskills.skill.SkillRegistry;
+import com.mojang.logging.LogUtils;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+/**
+ * ExpansionSkills - 繝｡繧､繝ｳMOD繧ｯ繝ｩ繧ｹ
+ *
+ * mods.toml 縺ｮ modId 縺ｨ荳閾ｴ縺輔○繧九％縺ｨ:
+ *   modId="expansionskills"
+ */
+@Mod(ExpansionSkills.MODID)
+public class ExpansionSkills {
+
+    public static final String MODID = "expansionskills";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public ExpansionSkills() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        // ===== 繝ｬ繧ｸ繧ｹ繝医Μ =====
+        ModItems.ITEMS.register(modEventBus);
+        ModBlocks.BLOCKS.register(modEventBus);
+
+        // 笘・ｿｽ蜉・壹け繝ｪ繧ｨ繧､繝・ぅ繝悶ち繝・
+        ModCreativeModeTabs.TABS.register(modEventBus);
+
+        // 蜈ｱ騾壹そ繝・ヨ繧｢繝・・
+        modEventBus.addListener(this::commonSetup);
+
+        // Forge 縺ｮ繝｡繧､繝ｳ繧､繝吶Φ繝医ヰ繧ｹ
+        MinecraftForge.EVENT_BUS.register(this);
+
+        LOGGER.info("[ExpansionSkills] Loaded. MODID = {}", MODID);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            SkillRegistry.init();
+            LOGGER.info("[ExpansionSkills] Common setup: SkillRegistry initialized");
+        });
+    }
+
+    @Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static class ClientModEvents {
+        @SubscribeEvent
+        public static void onClientSetup(final FMLClientSetupEvent event) {
+            // 繧ｯ繝ｩ繧､繧｢繝ｳ繝亥・蛻晄悄蛹悶′蠢・ｦ√↑繧峨％縺薙∈
+        }
+    }
+}
+
+==========================================
+File: ExpansionSkillsAPI.java
+==========================================
+package com.div.expansionskills;
+
+import com.div.expansionskills.skill.ExSkill;
+import com.div.expansionskills.skill.SkillRegistry;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * 螟夜ΚMOD蜷代￠縺ｮ蜈ｬ髢帰PI縲・ * - 繧ｹ繧ｭ繝ｫ逋ｻ骭ｲ
+ * - 繧ｹ繧ｭ繝ｫ蜿門ｾ・ * 縺ｪ縺ｩ繧偵％縺鍋ｵ檎罰縺ｧ陦後≧諠ｳ螳壹・ */
+public final class ExpansionSkillsAPI {
+
+    private ExpansionSkillsAPI() {
+    }
+
+    /**
+     * 蝗ｺ螳壹・謨ｰ蛟､SkillID縺ｧ繧ｹ繧ｭ繝ｫ繧堤匳骭ｲ縺励∝牡繧雁ｽ薙※繧峨ｌ縺滓焚蛟､SkillID繧定ｿ斐☆縲・     * 莠呈鋤諤ｧ縺ｮ縺溘ａ縲］umericId 縺ｯ蠢・★蝗ｺ螳壼､繧剃ｽｿ縺・％縺ｨ縲・     */
+    public static int registerSkill(ExSkill skill, int numericId) {
+        return SkillRegistry.register(skill, numericId);
+    }
+
+    /**
+     * 譌ｧ: 閾ｪ蜍墓治逡ｪ逋ｻ骭ｲ・井ｺ呈鋤諤ｧ莠区腐縺ｮ蜈・↑縺ｮ縺ｧ髱樊耳螂ｨ・峨・     * 莉雁ｾ後・ {@link #registerSkill(ExSkill, int)} 縺・{@code @AutoSkill} 縺ｫ繧医ｋ閾ｪ蜍慕匳骭ｲ繧剃ｽｿ縺・・     */
+    @Deprecated(forRemoval = false)
+    public static int registerSkill(ExSkill skill) {
+        throw new UnsupportedOperationException("registerSkill(skill) is disabled. Use @AutoSkill or registerSkill(skill, numericId).");
+    }
+
+    /** 謨ｰ蛟､SkillID縺九ｉ繧ｹ繧ｭ繝ｫ繧貞叙蠕励・*/
+    public static ExSkill getSkill(int numericId) {
+        return SkillRegistry.getByNumericId(numericId);
+    }
+
+    /** ResourceLocation・・odid:skill_name・峨°繧峨せ繧ｭ繝ｫ繧貞叙蠕励・*/
+    public static ExSkill getSkill(ResourceLocation rl) {
+        return SkillRegistry.getByResourceLocation(rl);
+    }
+}
+
+==========================================
+File: ModCreativeModeTabs.java
+==========================================
+package com.div.expansionskills;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.Comparator;
+import java.util.Objects;
+
+public final class ModCreativeModeTabs {
+    private ModCreativeModeTabs() {}
+
+    // Forge 1.20.1 縺ｯ ForgeRegistries.CREATIVE_MODE_TABS 縺檎┌縺・・縺ｧ縲√ヰ繝九Λ繝ｬ繧ｸ繧ｹ繝医Μ繧剃ｽｿ縺・
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ExpansionSkills.MODID);
+
+    public static final RegistryObject<CreativeModeTab> MAIN = TABS.register("main", () ->
+            CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup." + ExpansionSkills.MODID + ".main"))
+                    .icon(() -> {
+                        ItemStack stack = firstModItemStack();
+                        return stack.isEmpty() ? new ItemStack(Items.BOOK) : stack;
+                    })
+                    .displayItems((params, output) -> {
+                        ForgeRegistries.ITEMS.getKeys().stream()
+                                .filter(rl -> ExpansionSkills.MODID.equals(rl.getNamespace()))
+                                .sorted(Comparator.comparing(ResourceLocation::getPath))
+                                .map(ForgeRegistries.ITEMS::getValue)
+                                .filter(Objects::nonNull)
+                                .forEach(output::accept);
+                    })
+                    .build()
+    );
+
+    private static ItemStack firstModItemStack() {
+        return ForgeRegistries.ITEMS.getKeys().stream()
+                .filter(rl -> ExpansionSkills.MODID.equals(rl.getNamespace()))
+                .sorted(Comparator.comparing(ResourceLocation::getPath))
+                .map(ForgeRegistries.ITEMS::getValue)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .map(ItemStack::new)
+                .orElse(ItemStack.EMPTY);
+    }
+}
+
+==========================================
+File: block\SkillAltarBlock.java
+==========================================
+package com.div.expansionskills.block;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+public class SkillAltarBlock extends Block {
+    // 繝悶Ο繝・け縺ｮ蠖｢迥ｶ螳夂ｾｩ
+    // 鬮倥＆8蜑ｲ = 16繝斐け繧ｻ繝ｫ * 0.8 = 12.8繝斐け繧ｻ繝ｫ
+    // Block.box(x1, y1, z1, x2, y2, z2) 縺ｯ0縲・6縺ｮ遽・峇縺ｧ謖・ｮ壹☆繧・
+    protected static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 12.8D, 16.0D);
+
+    public SkillAltarBlock() {
+        // 縺ｨ繧翫≠縺医★遏ｳ邉ｻ縺ｮ遑ｬ縺輔→謚ｵ謚怜鴨縺ｫ險ｭ螳壹ょｿ・ｦ√↓蠢懊§縺ｦ隱ｿ謨ｴ縺励※縺上ｌ縲・
+        super(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE)
+                .requiresCorrectToolForDrops()
+                .strength(2.5F, 10.0F) // 遑ｬ蠎ｦ, 辷・ｴ閠先ｧ
+                .noOcclusion()); // 螳悟・縺ｪ遶区婿菴薙〒縺ｯ縺ｪ縺・・縺ｧ縲∝髄縺薙≧蛛ｴ縺碁上￠縺ｦ隕九∴繧九ｈ縺・↓縺吶ｋ險ｭ螳・
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // 螳夂ｾｩ縺励◆鬮倥＆繧堤ｸｮ繧√◆蠖｢迥ｶ繧定ｿ斐☆
+        return SHAPE;
+    }
+
+    // 繝ｬ繝ｳ繝繝ｪ繝ｳ繧ｰ縺ｮ荳埼乗・蠎ｦ縺ｪ縺ｩ縺ｫ髢｢縺吶ｋ險ｭ螳壹・
+    // 縺薙ｌ縺後↑縺・→縲・團謗･縺吶ｋ繝悶Ο繝・け縺ｮ髱｢縺碁撼陦ｨ遉ｺ縺ｫ縺ｪ縺｣縺ｦ螟峨↓隕九∴繧九％縺ｨ縺後≠繧九・
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean useShapeForLightOcclusion(BlockState state) {
+        return true;
+    }
+}
+
+==========================================
+File: client\SkillTooltipEvents.java
+==========================================
+package com.div.expansionskills.client;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@Mod.EventBusSubscriber(modid = ExpansionSkills.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class SkillTooltipEvents {
+
+    private SkillTooltipEvents() {}
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (stack.isEmpty()) return;
+
+        List<SkillNBTUtil.SkillEntry> entries = SkillNBTUtil.getSkills(stack);
+        if (entries.isEmpty()) return;
+
+        boolean shift = Screen.hasShiftDown();
+
+        // 莉邦OD縺ｮtooltip繧堤ｵｶ蟇ｾ縺ｫ螢翫＆縺ｪ縺・ｼ壹け繝ｪ繧｢縺励↑縺・ｼ丈ｸ頑嶌縺阪＠縺ｪ縺・
+        List<Component> tooltip = event.getToolTip();
+
+        // 隱ｭ縺ｿ繧・☆縺上☆繧九◆繧√↓遨ｺ陦後ｒ1陦後□縺大・繧後ｋ・井ｸ崎ｦ√↑繧画ｶ医＠縺ｦOK・・
+        tooltip.add(Component.empty());
+
+        // 繧ｫ繝・ざ繝ｪ蛻･縺ｫ蛻・￠繧・
+        List<Resolved> normal = new ArrayList<>();
+        List<Resolved> ex = new ArrayList<>();
+        List<Resolved> passive = new ArrayList<>();
+
+        for (SkillNBTUtil.SkillEntry e : entries) {
+            ExSkill skill = SkillRegistry.getByNumericId(e.skillId());
+            if (skill == null) continue;
+
+            Resolved r = new Resolved(skill, e.level());
+            SkillCategory cat = skill.tooltipCategory();
+
+            switch (cat) {
+                case EX -> ex.add(r);
+                case PASSIVE -> passive.add(r);
+                default -> normal.add(r);
+            }
+        }
+
+        // 陦ｨ遉ｺ鬆・ｼ哢ORMAL 竊・EX 竊・PASSIVE
+        addGroup(tooltip, "繧ｹ繧ｭ繝ｫ-騾壼ｸｸ", normal, shift);
+        addGroup(tooltip, "繧ｹ繧ｭ繝ｫ-Ex", ex, shift);
+        addGroup(tooltip, "繧ｹ繧ｭ繝ｫ-繝代ャ繧ｷ繝・, passive, shift);
+    }
+
+    private static void addGroup(List<Component> tooltip, String header, List<Resolved> list, boolean shift) {
+        if (list.isEmpty()) return;
+
+        // 縺ｶ繧後↑縺・ｈ縺・↓ numericId 譏・・〒陦ｨ遉ｺ・亥ｮ牙ｮ壹☆繧具ｼ・
+        list.sort(Comparator.comparingInt(r -> SkillRegistry.getNumericId(r.skill)));
+
+        tooltip.add(Component.literal(header));
+
+        for (Resolved r : list) {
+            // 萓具ｼ夲ｼｻ蜻ｽ縺後￠縺ｮ雉ｭ蜊夲ｼｽ:Lv-3
+            Component name = r.skill.tooltipName(r.level).copy().withStyle(r.skill.rarity().formatting());
+
+
+            tooltip.add(
+                    Component.literal("・ｻ")
+                            .append(name)
+                            .append("・ｽ:Lv-")
+                            .append(String.valueOf(r.level))
+            );
+
+            // Shift譎ゅ・縺ｿ隱ｬ譏弱ｒ霑ｽ蜉・医せ繧ｭ繝ｫ蛛ｴ縺瑚ｿ斐☆陦後ｒ縺昴・縺ｾ縺ｾ蜃ｺ縺呻ｼ・
+            if (shift) {
+                List<Component> desc = r.skill.tooltipDescription(r.level);
+                if (desc != null) {
+                    for (Component line : desc) {
+                        // 隕九ｄ縺吶￥2繧ｹ繝壹・繧ｹ縺縺代う繝ｳ繝・Φ繝・
+                        tooltip.add(Component.literal("  ").append(line));
+                    }
+                }
+            }
+        }
+    }
+
+    private record Resolved(ExSkill skill, int level) {}
+}
+
+==========================================
+File: registory\ModBlocks.java
+==========================================
+package com.div.expansionskills.registory;
+
+import com.div.expansionskills.ExpansionSkills;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * 繝悶Ο繝・け逋ｻ骭ｲ繧ｯ繝ｩ繧ｹ縲・
+ */
+public class ModBlocks {
+
+    // Forge 逕ｨ縺ｮ DeferredRegister
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, ExpansionSkills.MODID);
+
+    // 繝ｦ繝ｼ繝斐ち繧､繝医ヶ繝ｭ繝・け・井ｻｮ・迂D: expansionskills:jupitate_block
+    public static final RegistryObject<Block> JUPITATE_BLOCK =
+            BLOCKS.register("jupitate_block",
+                    () -> new Block(BlockBehaviour.Properties.of()
+                            .strength(3.0F, 3.0F)  // 遑ｬ縺輔・辷・ｴ閠先ｧ縺ｯ驕ｩ蠖・
+                    ));
+}
+
+==========================================
+File: registory\ModItems.java
+==========================================
+package com.div.expansionskills.registory;
+
+import com.div.expansionskills.ExpansionSkills;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * 繧｢繧､繝・Β逋ｻ骭ｲ繧ｯ繝ｩ繧ｹ縲・
+ */
+public class ModItems {
+
+    // Forge 逕ｨ縺ｮ DeferredRegister
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, ExpansionSkills.MODID);
+
+    // ----------------------------
+    // 譌｢蟄・
+    // ----------------------------
+
+    // 繝ｦ繝ｼ繝斐ち繧､繝磯桶遏ｳ繝悶Ο繝・け・医い繧､繝・Β謇ｱ縺・・繧・▽・・
+    public static final RegistryObject<Item> JUPITATE_OREBLOCK =
+            ITEMS.register("jupitate_oreblock", () -> new Item(new Item.Properties()));
+
+    // 繧､繝ｳ繧ｴ繝・ヨ
+    public static final RegistryObject<Item> JUPITATE_INGOT =
+            ITEMS.register("jupitate_ingot", () -> new Item(new Item.Properties()));
+
+    // JUPITATE_BLOCK 縺ｮ BlockItem
+    public static final RegistryObject<BlockItem> JUPITATE_BLOCK_ITEM =
+            ITEMS.register("jupitate_block",
+                    () -> new BlockItem(ModBlocks.JUPITATE_BLOCK.get(), new Item.Properties()));
+
+    // ----------------------------
+    // 霑ｽ蜉・育判蜒丞錐縺ｮ騾壹ｊ・・
+    // ----------------------------
+
+    public static final RegistryObject<Item> MOONNIGHT_RUNE =
+            ITEMS.register("moonnight_rune", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> BLUEBRIGHT =
+            ITEMS.register("bluebright", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> LIGHT_RUNE =
+            ITEMS.register("light_rune", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> SILVER_RUNE =
+            ITEMS.register("silver_rune", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> STARLIGHT =
+            ITEMS.register("starlight", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> PURPLE =
+            ITEMS.register("purple", () -> new Item(new Item.Properties()));
+}
+
+==========================================
+File: registory\ModItemTags.java
+==========================================
+package com.div.expansionskills.registory;
+
+import com.div.expansionskills.ExpansionSkills;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+
+/**
+ * ExpansionSkills 縺ｧ菴ｿ縺・い繧､繝・Β逕ｨ繧ｿ繧ｰ螳壽焚縲・
+ *
+ * 莉墓ｧ俶嶌 3.1:
+ *   - #expansionskills:skill_cores
+ *   - #expansionskills:skill_targets_any
+ */
+public final class ModItemTags {
+
+    private ModItemTags() {}
+
+    /** 繧ｹ繧ｭ繝ｫ莉倅ｸ弱↓菴ｿ縺・後せ繧ｭ繝ｫ繧ｳ繧｢縲咲畑繧ｿ繧ｰ */
+    public static final TagKey<Item> SKILL_CORES = tag("skill_cores");
+
+    /**
+     * 莉倅ｸ主ｯｾ雎｡繧｢繧､繝・Β逕ｨ縺ｮ豎守畑繧ｿ繧ｰ縲・
+     * 縺ｾ縺壹・縲後せ繧ｭ繝ｫ繧剃ｻ倥￠縺ｦ繧ゅ＞縺・い繧､繝・Β蜈ｨ闊ｬ縲阪ｒ縺薙％縺ｫ蜈･繧後ｋ繧､繝｡繝ｼ繧ｸ縲・
+     */
+    public static final TagKey<Item> SKILL_TARGETS_ANY = tag("skill_targets_any");
+
+    private static TagKey<Item> tag(String name) {
+        return ItemTags.create(new ResourceLocation(ExpansionSkills.MODID, name));
+    }
+}
+
+==========================================
+File: skill\AutoSkill.java
+==========================================
+package com.div.expansionskills.skill;
+
+import java.lang.annotation.*;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ閾ｪ蜍慕匳骭ｲ逕ｨ繧｢繝弱ユ繝ｼ繧ｷ繝ｧ繝ｳ縲・ *
+ * numericId 縺ｯ繝ｯ繝ｼ繝ｫ繝我ｺ呈鋤諤ｧ縺ｮ縺溘ａ縺ｫ蝗ｺ螳壼､繧貞ｿ・★謖・ｮ壹☆繧九・ * ・医％縺薙′螟峨ｏ繧九→縲∵里蟄倥Ρ繝ｼ繝ｫ繝峨・ SkillID:int 縺悟挨繧ｹ繧ｭ繝ｫ繧呈欠縺励※螢翫ｌ繧具ｼ・ */
+@Documented
+@Retention(RetentionPolicy.CLASS)
+@Target(ElementType.TYPE)
+public @interface AutoSkill {
+    int numericId();
+}
+
+==========================================
+File: skill\ExSkill.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+
+public interface ExSkill {
+
+    ResourceLocation id();
+
+    EnumSet<SkillTrigger> triggers();
+
+    EnumSet<SkillSlot> validSlots();
+
+    EnumSet<SkillSlot> allowedAttachSlots();
+
+    SkillRole role();
+
+    // ========================================================================
+    // Tooltip API・育怐逡･縺ｪ縺暦ｼ壼・縺ｮ縺ｾ縺ｾ・・
+    // ========================================================================
+    default SkillRarity rarity() {
+        return SkillRarity.COMMON;
+    }
+    default SkillCategory tooltipCategory() {
+        // 譌｢蟄伜ｮ溯｣・・縺ｾ縺ｾ・医％縺薙・莉雁屓縺ｮ菫ｮ豁｣蟇ｾ雎｡縺倥ｃ縺ｪ縺・ｼ・
+        return triggers().contains(SkillTrigger.PASSIVE_TICK) ? SkillCategory.PASSIVE : SkillCategory.NORMAL;
+    }
+
+    default String tooltipNameKey() {
+        int n = SkillRegistry.getNumericId(this);
+        if (n >= 0) {
+            return "skill.Eskills." + n + ".name";
+        }
+        // 蠢ｵ縺ｮ縺溘ａ・域悴逋ｻ骭ｲ縺ｪ縺ｩ・画立蠖｢蠑上↓繝輔か繝ｼ繝ｫ繝舌ャ繧ｯ
+        ResourceLocation rl = id();
+        return "skill." + rl.getNamespace() + "." + rl.getPath() + ".name";
+    }
+
+    default List<String> tooltipDescriptionKeys() {
+        int n = SkillRegistry.getNumericId(this);
+        if (n < 0) {
+            return Collections.emptyList();
+        }
+
+        List<String> keys = new ArrayList<>();
+        String base = "skill.Eskills." + n + ".desc.";
+
+        // desc.1, desc.2, desc.3 ... 繧帝・↓謗｢縺・
+        for (int i = 1; i <= 32; i++) { // 荳企剞縺ｯ菫晞匱
+            String key = base + i;
+            if (!net.minecraft.client.resources.language.I18n.exists(key)) {
+                break;
+            }
+            keys.add(key);
+        }
+
+        return keys;
+    }
+
+
+
+    default Component tooltipName(int level) {
+        return Component.translatable(tooltipNameKey());
+    }
+
+    default List<Component> tooltipDescription(int level) {
+        List<String> keys = tooltipDescriptionKeys();
+        if (keys == null || keys.isEmpty()) return Collections.emptyList();
+
+        ArrayList<Component> out = new ArrayList<>(keys.size());
+        for (String k : keys) {
+            out.add(Component.translatable(k));
+        }
+        return out;
+    }
+
+    // ========================================================================
+    // Active skill callbacks
+    // ========================================================================
+
+    /** 譌ｧ繧ｷ繧ｰ繝阪メ繝｣・・tx縺ｮ縺ｿ・・*/
+    default void onRightClick(SkillContext ctx) {}
+
+    /** 譌ｧ繧ｷ繧ｰ繝阪メ繝｣・・tx縺ｮ縺ｿ・・*/
+    default void onShiftRightClick(SkillContext ctx) {}
+
+    /**
+     * 譁ｰ繧ｷ繧ｰ繝阪メ繝｣・医う繝吶Φ繝井ｻ倥″・峨・
+     * 莠呈鋤縺ｮ縺溘ａ縲√ョ繝輔か繝ｫ繝医・譌ｧ繧ｷ繧ｰ繝阪メ繝｣縺ｸ蟋碑ｭｲ縺吶ｋ縲・
+     */
+    default void onRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        onRightClick(ctx);
+    }
+
+    /** 譁ｰ繧ｷ繧ｰ繝阪メ繝｣・医う繝吶Φ繝井ｻ倥″・会ｼ壻ｺ呈鋤縺ｮ縺溘ａ譌ｧ縺ｸ蟋碑ｭｲ */
+    default void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        onShiftRightClick(ctx);
+    }
+
+    default void onAttack(SkillContext ctx, LivingHurtEvent event) {}
+
+    default void onHurt(SkillContext ctx, LivingHurtEvent event) {}
+
+    default void onKill(SkillContext ctx, LivingDeathEvent event) {}
+
+    /** PASSIVE_TICK 逕ｨ・亥ｿ・ｦ√↓縺ｪ縺｣縺溘ｉ荳ｭ霄ｫ繧貞ｮ溯｣・☆繧具ｼ・*/
+    default void onTick(SkillContext ctx) {}
+
+    // ========================================================================
+    // Modifier callbacks
+    // ========================================================================
+
+    default void modifyCooldown(SkillContext ctx) {}
+
+    default void modifyDamage(SkillContext ctx, LivingHurtEvent event) {}
+}
+
+==========================================
+File: skill\ExSkillsCommand.java
+==========================================
+package com.div.expansionskills.skill;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+@Mod.EventBusSubscriber(modid = ExpansionSkills.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ExSkillsCommand {
+
+    private ExSkillsCommand() {}
+
+    // ------------------------------------------------------------
+    // Register
+    // ------------------------------------------------------------
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        register(event.getDispatcher());
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(
+                Commands.literal("exskills")
+                        .requires(src -> src.hasPermission(2))
+
+                        // /exskills list  -> ID + 蜷榊燕縺縺・
+                        .then(Commands.literal("list")
+                                .executes(ctx -> cmdList(ctx.getSource()))
+                        )
+
+                        // /exskills skilldata <id>
+                        // /exskills skilldata <min> <max>
+                        .then(Commands.literal("skilldata")
+                                .then(Commands.argument("from", IntegerArgumentType.integer(0))
+                                        .executes(ctx -> cmdSkillDataRange(
+                                                ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "from"),
+                                                IntegerArgumentType.getInteger(ctx, "from")
+                                        ))
+                                        .then(Commands.argument("to", IntegerArgumentType.integer(0))
+                                                .executes(ctx -> cmdSkillDataRange(
+                                                        ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "from"),
+                                                        IntegerArgumentType.getInteger(ctx, "to")
+                                                ))
+                                        )
+                                )
+                        )
+
+                        // /exskills skill add ...
+                        .then(Commands.literal("skill")
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("targets", EntityArgument.players())
+                                                .then(Commands.argument("skillId", IntegerArgumentType.integer(0))
+                                                        .executes(ctx -> cmdAdd(
+                                                                ctx.getSource(),
+                                                                EntityArgument.getPlayers(ctx, "targets"),
+                                                                IntegerArgumentType.getInteger(ctx, "skillId"),
+                                                                1,
+                                                                TargetSlot.MAINHAND,
+                                                                -1
+                                                        ))
+                                                        .then(Commands.argument("level", IntegerArgumentType.integer(1, 255))
+                                                                .executes(ctx -> cmdAdd(
+                                                                        ctx.getSource(),
+                                                                        EntityArgument.getPlayers(ctx, "targets"),
+                                                                        IntegerArgumentType.getInteger(ctx, "skillId"),
+                                                                        IntegerArgumentType.getInteger(ctx, "level"),
+                                                                        TargetSlot.MAINHAND,
+                                                                        -1
+                                                                ))
+                                                                .then(Commands.literal("mainhand").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.MAINHAND)))
+                                                                .then(Commands.literal("offhand").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.OFFHAND)))
+                                                                .then(Commands.literal("helmet").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.HELMET)))
+                                                                .then(Commands.literal("chest").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.CHEST)))
+                                                                .then(Commands.literal("legs").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.LEGS)))
+                                                                .then(Commands.literal("boots").executes(ctx -> cmdAddFromSlot(ctx, TargetSlot.BOOTS)))
+                                                                .then(Commands.literal("inv")
+                                                                        .then(Commands.argument("invSlot", IntegerArgumentType.integer(0, 35))
+                                                                                .executes(ctx -> cmdAdd(
+                                                                                        ctx.getSource(),
+                                                                                        EntityArgument.getPlayers(ctx, "targets"),
+                                                                                        IntegerArgumentType.getInteger(ctx, "skillId"),
+                                                                                        IntegerArgumentType.getInteger(ctx, "level"),
+                                                                                        TargetSlot.INV,
+                                                                                        IntegerArgumentType.getInteger(ctx, "invSlot")
+                                                                                ))
+                                                                        )
+                                                                )
+                                                        )
+                                                )
+                                        )
+                                )
+                        )
+        );
+    }
+
+    // /exskills list  (ID + 蜷榊燕縺縺・
+
+    private static int cmdList(CommandSourceStack src) {
+        // 笘・SkillRegistry.getAllRegistered() 繧定ｿｽ蜉縺励※縺・ｋ蜑肴署
+        Map<Integer, ExSkill> all = SkillRegistry.getAllRegistered();
+
+        if (all.isEmpty()) {
+            src.sendSuccess(() -> Component.literal("[Eskills] no skills registered."), false);
+            return 1;
+        }
+
+        src.sendSuccess(() -> Component.literal("[Eskills] Registered skills: " + all.size()), false);
+
+        List<Integer> ids = new ArrayList<>(all.keySet());
+        Collections.sort(ids);
+
+        for (int id : ids) {
+            ExSkill s = all.get(id);
+            if (s == null) continue;
+            src.sendSuccess(() -> Component.literal(
+                    " - #" + id + " " + s.id()
+            ), false);
+        }
+
+        return 1;
+    }
+
+    // ------------------------------------------------------------
+    // /exskills skilldata <id>
+    // /exskills skilldata <min> <max>
+    // ------------------------------------------------------------
+    private static int cmdSkillDataRange(CommandSourceStack src, int from, int to) {
+        Map<Integer, ExSkill> all = SkillRegistry.getAllRegistered();
+
+        if (all.isEmpty()) {
+            src.sendSuccess(() -> Component.literal("[Eskills] no skills registered."), false);
+            return 1;
+        }
+
+        int min = Math.min(from, to);
+        int max = Math.max(from, to);
+
+        List<Integer> ids = new ArrayList<>(all.keySet());
+        Collections.sort(ids);
+
+        int shown = 0;
+
+        for (int id : ids) {
+            if (id < min || id > max) continue;
+
+            ExSkill s = all.get(id);
+            if (s == null) continue;
+
+            src.sendSuccess(() -> Component.literal(
+                    " - #" + id +
+                            " " + s.id() +
+                            " role=" + s.role() +
+                            " triggers=" + s.triggers() +
+                            " valid=" + s.validSlots() +
+                            " attach=" + s.allowedAttachSlots()
+            ), false);
+            shown++;
+        }
+
+        if (shown == 0) {
+            src.sendSuccess(() -> Component.literal("[Eskills] no skills in range: " + min + ".." + max), false);
+        } else {
+            int finalShown = shown;
+            src.sendSuccess(() -> Component.literal("[Eskills] skilldata shown: " + finalShown), false);
+        }
+
+        return 1;
+    }
+
+    // ------------------------------------------------------------
+    // /exskills skill add <targets> <skillId> [level] [slot.] .
+    // ------------------------------------------------------------
+    private static int cmdAddFromSlot(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx,
+            TargetSlot slot
+    ) {
+        try {
+            return cmdAdd(
+                    ctx.getSource(),
+                    EntityArgument.getPlayers(ctx, "targets"),
+                    IntegerArgumentType.getInteger(ctx, "skillId"),
+                    IntegerArgumentType.getInteger(ctx, "level"),
+                    slot,
+                    -1
+            );
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            ctx.getSource().sendFailure(
+                    net.minecraft.network.chat.Component.literal("[Eskills] invalid player selector: " + e.getMessage())
+            );
+            return 0;
+        }
+    }
+
+    private static int cmdAdd(CommandSourceStack src,
+                              java.util.Collection<? extends Player> targets,
+                              int skillId,
+                              int level,
+                              TargetSlot slot,
+                              int invSlot) {
+
+        ExSkill skill = SkillRegistry.getByNumericId(skillId);
+        if (skill == null) {
+            src.sendFailure(Component.literal("[Eskills] unknown skillId: " + skillId));
+            return 0;
+        }
+
+        int appliedPlayers = 0;
+
+        for (Player p : targets) {
+            ItemStack stack = getStack(p, slot, invSlot);
+
+            if (stack.isEmpty()) {
+                src.sendFailure(Component.literal("[Eskills] target stack is empty: " + p.getName().getString() + " (" + slot + ")"));
+                continue;
+            }
+
+            // NBT縺ｫ霑ｽ蜉・域里蟄倥′縺ゅｌ縺ｰmerge・・
+            SkillNBTUtil.enforceUniqueRightClickActive(stack, skillId);
+
+// NBT縺ｫ霑ｽ蜉・域里蟄倥′縺ゅｌ縺ｰmerge・・
+            SkillNBTUtil.addOrMergeSkill(stack, skillId, level, true);
+            // 蠢ｵ縺ｮ縺溘ａ繧ｹ繝ｭ繝・ヨ縺ｫ謌ｻ縺呻ｼ亥盾辣ｧ縺悟・繧後ｋ繧ｱ繝ｼ繧ｹ繧呈ｽｰ縺呻ｼ・
+            setStack(p, slot, invSlot, stack);
+
+            appliedPlayers++;
+        }
+
+        int finalAppliedPlayers = appliedPlayers;
+        src.sendSuccess(() -> Component.literal(
+                "[Eskills] added skill #" + skillId + " (" + skill.id() + ") lv=" + level +
+                        " to " + finalAppliedPlayers + " player(s) slot=" + slot + (slot == TargetSlot.INV ? (" invSlot=" + invSlot) : "")
+        ), true);
+
+        return 1;
+    }
+
+    private static ItemStack getStack(Player p, TargetSlot slot, int invSlot) {
+        return switch (slot) {
+            case MAINHAND -> p.getMainHandItem();
+            case OFFHAND -> p.getOffhandItem();
+            case HELMET -> p.getItemBySlot(EquipmentSlot.HEAD);
+            case CHEST -> p.getItemBySlot(EquipmentSlot.CHEST);
+            case LEGS -> p.getItemBySlot(EquipmentSlot.LEGS);
+            case BOOTS -> p.getItemBySlot(EquipmentSlot.FEET);
+            case INV -> p.getInventory().getItem(invSlot);
+        };
+    }
+
+    private static void setStack(Player p, TargetSlot slot, int invSlot, ItemStack stack) {
+        switch (slot) {
+            case MAINHAND -> p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            case OFFHAND -> p.setItemInHand(InteractionHand.OFF_HAND, stack);
+            case HELMET -> p.setItemSlot(EquipmentSlot.HEAD, stack);
+            case CHEST -> p.setItemSlot(EquipmentSlot.CHEST, stack);
+            case LEGS -> p.setItemSlot(EquipmentSlot.LEGS, stack);
+            case BOOTS -> p.setItemSlot(EquipmentSlot.FEET, stack);
+            case INV -> p.getInventory().setItem(invSlot, stack);
+        }
+    }
+
+    private enum TargetSlot {
+        MAINHAND, OFFHAND, HELMET, CHEST, LEGS, BOOTS, INV
+    }
+}
+
+==========================================
+File: skill\ISkillCooldowns.java
+==========================================
+package com.div.expansionskills.skill;
+
+import java.util.Map;
+
+/**
+ * 繝励Ξ繧､繝､繝ｼ縺斐→縺ｫ菫晄戟縺吶ｋ縲後せ繧ｭ繝ｫ縺ｮ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝縲垢apability縺ｮ繧､繝ｳ繧ｿ繝ｼ繝輔ぉ繝ｼ繧ｹ縲・
+ *
+ * 蜀・Κ莉墓ｧ假ｼ・
+ *   Map<SkillID(int), nextUsableTick(long)>
+ *
+ * gameTime 縺ｯ騾壼ｸｸ world.getGameTime() 縺ｧ蜿門ｾ励☆繧句燕謠舌・
+ */
+public interface ISkillCooldowns {
+
+    /**
+     * skillId 縺檎樟蝨ｨ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝荳ｭ縺九←縺・°縲・
+     *
+     * @param skillId 蟇ｾ雎｡繧ｹ繧ｭ繝ｫID
+     * @param gameTime 迴ｾ蝨ｨ縺ｮ繧ｲ繝ｼ繝譎る俣・・ick・・
+     * @return true: 縺ｾ縺菴ｿ縺医↑縺・/ false: 繧ゅ≧菴ｿ縺医ｋ
+     */
+    boolean isOnCooldown(int skillId, long gameTime);
+
+    /**
+     * skillId 縺ｮ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝繧定ｨｭ螳壹☆繧九・
+     *
+     * @param skillId        蟇ｾ雎｡繧ｹ繧ｭ繝ｫID
+     * @param nextUsableTick 谺｡縺ｫ菴ｿ縺医ｋ tick・・"迴ｾ蝨ｨtick + 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝" 繧呈ｸ｡縺呎Φ螳夲ｼ・
+     */
+    void setCooldown(int skillId, long nextUsableTick);
+
+    /**
+     * 謖・ｮ壹せ繧ｭ繝ｫ縺ｮ縲梧ｬ｡縺ｫ菴ｿ縺医ｋ tick縲阪ｒ霑斐☆縲・
+     * 譛ｪ險ｭ螳壹↑繧・0縲・
+     */
+    long getNextUsableTick(int skillId);
+
+    /**
+     * 謖・ｮ壹せ繧ｭ繝ｫ縺ｮ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝繧貞炎髯､縺吶ｋ縲・
+     */
+    void clearCooldown(int skillId);
+
+    /**
+     * 蜈ｨ繧ｹ繧ｭ繝ｫ縺ｮ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝繧貞炎髯､縺吶ｋ縲・
+     */
+    void clearAll();
+
+    /**
+     * 蜀・ΚMap縺ｮ隱ｭ縺ｿ蜿悶ｊ蟆ら畑繝薙Η繝ｼ縲・
+     * 繝・ヰ繝・げ繧・酔譛溘ヱ繧ｱ繝・ヨ逕ｨ縲・
+     */
+    Map<Integer, Long> asMap();
+}
+
+==========================================
+File: skill\ModSkills.java
+==========================================
+package com.div.expansionskills.skill;
+
+/**
+ * 迴ｾ蝨ｨ縺ｯ @AutoSkill 縺ｫ繧医ｋ閾ｪ蜍慕匳骭ｲ縺ｸ遘ｻ陦後＠縺溘◆繧√√％縺薙・莠呈鋤逕ｨ縺ｮ遨ｺ繧ｯ繝ｩ繧ｹ縲・ * 蜑企勁縺吶ｋ縺ｨ隰弱・繧ｨ繝ｩ繝ｼ縺ｫ繧医ｊ蜊雁｣翫☆繧九・縺ｧ縺励°縺溘↑縺上・縺薙＠縺ｦ縺・ｋ縲・ * 荳菴馴℃蜴ｻ縺ｮ菫ｺ縺ｯ菴輔・繧ｳ繝ｼ繝峨ｒ縺九＞縺溘・繧・ｉ
+ */
+@Deprecated(forRemoval = false)
+public final class ModSkills {
+    private ModSkills() {}
+    /** 譌ｧ驕狗畑縺ｮ蜷肴ｮ九ら樟蝨ｨ縺ｯ菴輔ｂ縺励↑縺・・*/
+    public static void registerAll() {}
+}
+
+==========================================
+File: skill\SkillCategory.java
+==========================================
+package com.div.expansionskills.skill;
+
+public enum SkillCategory {
+    NORMAL,
+    EX,
+    PASSIVE
+}
+
+==========================================
+File: skill\SkillContext.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ逋ｺ蜍墓凾縺ｮ繧ｳ繝ｳ繝・く繧ｹ繝域ュ蝣ｱ縲・
+ * - 縺ｩ縺ｮ繝励Ξ繧､繝､繝ｼ縺ｮ縺ｩ縺ｮ繧ｹ繝ｭ繝・ヨ縺ｮ縺ｩ縺ｮ繧｢繧､繝・Β縺ｫ莉倥＞縺ｦ縺・ｋ・・
+ * - 縺ｩ縺ｮ繧ｹ繧ｭ繝ｫ(ID, LV) 縺九ｒ縺ｾ縺ｨ繧√※貂｡縺吶・
+ * 莉雁ｾ後％縺薙↓縲悟ｯｾ雎｡Entity縲阪ｄ縲悟・繝繝｡繝ｼ繧ｸ蛟､縲阪↑縺ｩ繧定ｿｽ蜉縺励※縺・￥縲・
+ */
+public class SkillContext {
+
+    private final Player player;
+    private final ItemStack sourceStack;
+    private final SkillSlot slot;
+    private final int skillId;
+    private final int level;
+
+    // Modifier縺梧嶌縺肴鋤縺医ｋ莉｣陦ｨ逧・↑蛟､・井ｾ具ｼ壹け繝ｼ繝ｫ繧ｿ繧､繝・・
+    private int cooldownTicks;
+
+    public SkillContext(Player player,
+                        ItemStack sourceStack,
+                        SkillSlot slot,
+                        int skillId,
+                        int level) {
+        this.player = player;
+        this.sourceStack = sourceStack;
+        this.slot = slot;
+        this.skillId = skillId;
+        this.level = level;
+        this.cooldownTicks = 0; // 繝・ヵ繧ｩ繝ｫ繝医・0・医せ繧ｭ繝ｫ蛛ｴ縺ｧ險ｭ螳夲ｼ・
+    }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    public ItemStack getSourceStack() {
+        return sourceStack;
+    }
+
+    public SkillSlot getSlot() {
+        return slot;
+    }
+
+    public int getSkillId() {
+        return skillId;
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    // ===== 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝髢｢騾｣ =====
+
+    public int getCooldownTicks() {
+        return cooldownTicks;
+    }
+
+    public void setCooldownTicks(int cooldownTicks) {
+        this.cooldownTicks = cooldownTicks;
+    }
+}
+
+==========================================
+File: skill\SkillCooldownCapability.java
+==========================================
+package com.div.expansionskills.skill;
+
+import com.div.expansionskills.ExpansionSkills;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.common.util.INBTSerializable;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.*;
+
+/**
+ * 繝励Ξ繧､繝､繝ｼ縺ｫ莉倅ｸ弱＆繧後ｋ縲後せ繧ｭ繝ｫ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝縲垢apability縺ｮ螳溯｣・→
+ * Forge繧､繝吶Φ繝医・縺ｾ縺ｨ繧√け繝ｩ繧ｹ縲・
+ *
+ * - Capability縺ｮ逋ｻ骭ｲ・・egisterCapabilitiesEvent・・
+ * - 繝励Ξ繧､繝､繝ｼ縺ｸ縺ｮ莉倅ｸ趣ｼ・ttachCapabilitiesEvent・・
+ * - 繝励Ξ繧､繝､繝ｼ豁ｻ莠｡/繝・ぅ繝｡繝ｳ繧ｷ繝ｧ繝ｳ遘ｻ蜍墓凾縺ｮ蠑輔″邯吶℃・・layerEvent.Clone・・
+ * - 萓ｿ蛻ｩ繝｡繧ｽ繝・ラ・・etCooldown/isOnCooldown 縺ｪ縺ｩ・・
+ */
+public final class SkillCooldownCapability {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("ExpansionSkills-SkillCooldownCapability");
+
+    /** Capability縺ｮID・医・繝ｬ繧､繝､繝ｼ縺ｫ莉倅ｸ弱☆繧九→縺阪・蜷榊燕・・*/
+    public static final ResourceLocation ID = new ResourceLocation(ExpansionSkills.MODID, "skill_cooldowns");
+
+    /** Capability譛ｬ菴薙・apabilityManager.get(...) 縺ｧ蜿門ｾ励・*/
+    public static final Capability<ISkillCooldowns> SKILL_COOLDOWNS =
+            CapabilityManager.get(new CapabilityToken<>() {});
+
+    private SkillCooldownCapability() {
+    }
+
+    // =======================================================================
+    // 萓ｿ蛻ｩ繝｡繧ｽ繝・ラ鄒､・井ｻ悶け繝ｩ繧ｹ縺九ｉ菴ｿ縺・Φ螳夲ｼ・
+    // =======================================================================
+
+    /**
+     * 繝励Ξ繧､繝､繝ｼ縺九ｉ Capability 繧貞叙蠕励☆繧九・繝ｫ繝代・縲・
+     * 辟｡縺代ｌ縺ｰ null縲・
+     */
+    @Nullable
+    public static ISkillCooldowns get(Player player) {
+        return player.getCapability(SKILL_COOLDOWNS).orElse(null);
+    }
+
+    /**
+     * 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝荳ｭ縺九←縺・°繧偵メ繧ｧ繝・け縺吶ｋ縲・
+     */
+    public static boolean isOnCooldown(Player player, int skillId) {
+        ISkillCooldowns cap = get(player);
+        if (cap == null) {
+            return false;
+        }
+        long gameTime = player.level().getGameTime();
+        return cap.isOnCooldown(skillId, gameTime);
+    }
+
+    /**
+     * 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝繧定ｨｭ螳壹☆繧九・
+     *
+     * @param cooldownTicks 菴付ick縺ｮ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝縺・
+     */
+    public static void setCooldown(Player player, int skillId, int cooldownTicks) {
+        if (cooldownTicks <= 0) {
+            return;
+        }
+        ISkillCooldowns cap = get(player);
+        if (cap == null) {
+            return;
+        }
+        long gameTime = player.level().getGameTime();
+        long nextUsable = gameTime + cooldownTicks;
+        cap.setCooldown(skillId, nextUsable);
+    }
+
+    /**
+     * 谿九ｊ繧ｯ繝ｼ繝ｫ繧ｿ繧､繝繧定ｿ斐☆縲・
+     * 譌｢縺ｫ菴ｿ縺医ｋ縺ｪ繧・0 莉･荳九′霑斐ｋ縲・
+     */
+    public static long getRemainingTicks(Player player, int skillId) {
+        ISkillCooldowns cap = get(player);
+        if (cap == null) {
+            return 0;
+        }
+        long gameTime = player.level().getGameTime();
+        long next = cap.getNextUsableTick(skillId);
+        return next - gameTime;
+    }
+
+    // =======================================================================
+    // 蜀・Κ螳溯｣・け繝ｩ繧ｹ・・SkillCooldowns 螳溯｣・+ Provider・・
+    // =======================================================================
+
+    /**
+     * 螳滄圀縺ｮ繝・・繧ｿ繧剃ｿ晄戟縺吶ｋ螳溯｣・・
+     *
+     * - Map<Integer, Long> 縺ｧ邂｡逅・
+     * - NBT縺ｸ縺ｮ菫晏ｭ・隱ｭ縺ｿ霎ｼ縺ｿ繧ゅ％縺薙〒陦後≧
+     */
+    public static class SkillCooldownsImpl implements ISkillCooldowns, INBTSerializable<CompoundTag> {
+
+        /** SkillID -> nextUsableTick 縺ｮ繝槭ャ繝・*/
+        private final Map<Integer, Long> cooldowns = new HashMap<>();
+
+        @Override
+        public boolean isOnCooldown(int skillId, long gameTime) {
+            long next = getNextUsableTick(skillId);
+            return next > gameTime;
+        }
+
+        @Override
+        public void setCooldown(int skillId, long nextUsableTick) {
+            if (nextUsableTick <= 0) {
+                cooldowns.remove(skillId);
+            } else {
+                cooldowns.put(skillId, nextUsableTick);
+            }
+        }
+
+        @Override
+        public long getNextUsableTick(int skillId) {
+            Long value = cooldowns.get(skillId);
+            return value != null ? value : 0L;
+        }
+
+        @Override
+        public void clearCooldown(int skillId) {
+            cooldowns.remove(skillId);
+        }
+
+        @Override
+        public void clearAll() {
+            cooldowns.clear();
+        }
+
+        @Override
+        public Map<Integer, Long> asMap() {
+            return Collections.unmodifiableMap(cooldowns);
+        }
+
+        // ================= NBT serialize/deserialize =================
+
+        /**
+         * NBT蠖｢蠑擾ｼ・
+         *
+         * {
+         *   Cooldowns: [
+         *     { SkillID: 32, NextTick: 123456L },
+         *     { SkillID: 10, NextTick: 999999L }
+         *   ]
+         * }
+         */
+        @Override
+        public CompoundTag serializeNBT() {
+            CompoundTag root = new CompoundTag();
+            if (cooldowns.isEmpty()) {
+                return root;
+            }
+
+            ListTag list = new ListTag();
+            for (Map.Entry<Integer, Long> e : cooldowns.entrySet()) {
+                CompoundTag c = new CompoundTag();
+                c.putInt("SkillID", e.getKey());
+                c.putLong("NextTick", e.getValue());
+                list.add(c);
+            }
+            root.put("Cooldowns", list);
+            return root;
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag nbt) {
+            cooldowns.clear();
+            if (nbt == null || !nbt.contains("Cooldowns", Tag.TAG_LIST)) {
+                return;
+            }
+
+            ListTag list = nbt.getList("Cooldowns", Tag.TAG_COMPOUND);
+            for (Tag t : list) {
+                if (!(t instanceof CompoundTag c)) {
+                    continue;
+                }
+                if (!c.contains("SkillID", Tag.TAG_INT) || !c.contains("NextTick", Tag.TAG_LONG)) {
+                    continue;
+                }
+                int id = c.getInt("SkillID");
+                long next = c.getLong("NextTick");
+                if (id >= 0 && next > 0L) {
+                    cooldowns.put(id, next);
+                }
+            }
+        }
+    }
+
+    /**
+     * Capability Provider縲・
+     * 繝励Ξ繧､繝､繝ｼ縺ｫ邏蝉ｻ倥￠繧九→縺阪↓菴ｿ縺・・
+     */
+    public static class Provider implements ICapabilitySerializable<CompoundTag> {
+
+        private final SkillCooldownsImpl backend = new SkillCooldownsImpl();
+        private final LazyOptional<ISkillCooldowns> optional = LazyOptional.of(() -> backend);
+
+        @Override
+        public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+            return cap == SKILL_COOLDOWNS ? optional.cast() : LazyOptional.empty();
+        }
+
+        @Override
+        public CompoundTag serializeNBT() {
+            return backend.serializeNBT();
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag nbt) {
+            backend.deserializeNBT(nbt);
+        }
+    }
+
+    // =======================================================================
+    // Forge 繧､繝吶Φ繝医ワ繝ｳ繝峨Λ・・apability逋ｻ骭ｲ & 莉倅ｸ・& 蠑輔″邯吶℃・・
+    // =======================================================================
+
+    /**
+     * Capability 縺ｮ逋ｻ骭ｲ繧､繝吶Φ繝医・
+     */
+    @Mod.EventBusSubscriber(modid = ExpansionSkills.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static class ModEvents {
+
+        @SubscribeEvent
+        public static void onRegisterCapabilities(final net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent event) {
+            event.register(ISkillCooldowns.class);
+            LOGGER.info("[SkillCooldownCapability] Registered ISkillCooldowns capability");
+        }
+    }
+
+    /**
+     * 繝励Ξ繧､繝､繝ｼ縺ｫ螳滄圀縺ｮCapability繧剃ｻ倥￠縺溘ｊ縲・
+     * 豁ｻ莠｡繝ｻ繝・ぅ繝｡繝ｳ繧ｷ繝ｧ繝ｳ遘ｻ蜍墓凾縺ｫ荳ｭ霄ｫ繧偵さ繝斐・縺吶ｋ Forge 蛛ｴ繧､繝吶Φ繝医・
+     */
+    @Mod.EventBusSubscriber(modid = ExpansionSkills.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+    public static class ForgeEvents {
+
+        /**
+         * 繝励Ξ繧､繝､繝ｼ縺ｫ Capability 繧偵い繧ｿ繝・メ縺吶ｋ縲・
+         */
+        @SubscribeEvent
+        public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
+            if (event.getObject() instanceof Player) {
+                event.addCapability(ID, new Provider());
+            }
+        }
+
+        /**
+         * 繝励Ξ繧､繝､繝ｼ縺梧ｭｻ繧薙□/繝・ぅ繝｡繝ｳ繧ｷ繝ｧ繝ｳ遘ｻ蜍輔＠縺溘→縺阪↓
+         * Capability 縺ｮ荳ｭ霄ｫ繧貞ｼ輔″邯吶＄縲・
+         */
+        @SubscribeEvent
+        public static void onPlayerClone(PlayerEvent.Clone event) {
+            Player original = event.getOriginal();
+            Player clone = event.getEntity();
+            original.reviveCaps(); // 蠢ｵ縺ｮ縺溘ａ
+
+            original.getCapability(SKILL_COOLDOWNS).ifPresent(oldCap -> {
+                clone.getCapability(SKILL_COOLDOWNS).ifPresent(newCap -> {
+                    // NBT邨檎罰縺ｧ荳ｸ縺斐→繧ｳ繝斐・
+                    if (oldCap instanceof INBTSerializable<?> serialOld &&
+                            newCap instanceof INBTSerializable<?> serialNew) {
+                        @SuppressWarnings("unchecked")
+                        INBTSerializable<CompoundTag> sOld = (INBTSerializable<CompoundTag>) serialOld;
+                        @SuppressWarnings("unchecked")
+                        INBTSerializable<CompoundTag> sNew = (INBTSerializable<CompoundTag>) serialNew;
+
+                        CompoundTag tag = sOld.serializeNBT();
+                        sNew.deserializeNBT(tag);
+                    } else if (newCap instanceof SkillCooldownsImpl implNew) {
+                        // fallback: Map 繧偵さ繝斐・
+                        implNew.clearAll();
+                        for (Map.Entry<Integer, Long> e : oldCap.asMap().entrySet()) {
+                            implNew.setCooldown(e.getKey(), e.getValue());
+                        }
+                    }
+                });
+            });
+
+            original.invalidateCaps();
+        }
+    }
+}
+
+==========================================
+File: skill\SkillCoreItem.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.world.item.Item;
+
+/**
+ * 隕九◆逶ｮ繧・け繝ｪ繧ｨ繧ｿ繝門・縺代・縺溘ａ縺ｮ縲後せ繧ｭ繝ｫ繧ｳ繧｢縲阪い繧､繝・Β縲・
+ * 螳滄圀縺ｮ莉倅ｸ弱Ο繧ｸ繝・け縺ｯ SkillRuntimeEvents 蛛ｴ縺ｧ
+ * NBT (ExpSkillGrant) 繧定ｦ九※蜃ｦ逅・☆繧九・
+ */
+public class SkillCoreItem extends Item {
+
+    public SkillCoreItem(Properties properties) {
+        super(properties);
+    }
+}
+
+==========================================
+File: skill\SkillNBTUtil.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * ItemStack 縺ｮ NBT 縺ｫ菫晏ｭ倥＆繧後◆
+ *
+ *   ExpSkills: [
+ *     { SkillID: 32, Level: 1 },
+ *     { SkillID: 7,  Level: 2 }
+ *   ]
+ *
+ * 繧定ｪｭ縺ｿ譖ｸ縺阪☆繧九◆繧√・繝倥Ν繝代・縲・
+ *
+ * 笘・驥崎ｦ・ｼ・
+ *   - NBT繧ｭ繝ｼ蜷阪・ "ExpSkills"
+ *   - 蜷・ｦ∫ｴ縺ｯ CompoundTag { "SkillID": int, "Level": int }
+ *   - 莉倅ｸ守畑繧ｳ繧｢縺九←縺・°繧貞愛螳壹☆繧九ヵ繝ｩ繧ｰ "ExpSkillGrant" 繧定ｿｽ蜉
+ */
+public final class SkillNBTUtil {
+
+    /** 繧ｹ繧ｭ繝ｫ繝ｪ繧ｹ繝医′蜈･繧・NBT 繧ｭ繝ｼ蜷・*/
+    public static final String TAG_EXPSKILLS = "ExpSkills";
+    /** 蜷・せ繧ｭ繝ｫ隕∫ｴ縺ｮID繝輔ぅ繝ｼ繝ｫ繝牙錐 */
+    public static final String TAG_SKILL_ID = "SkillID";
+    /** 蜷・せ繧ｭ繝ｫ隕∫ｴ縺ｮ繝ｬ繝吶Ν繝輔ぅ繝ｼ繝ｫ繝牙錐 */
+    public static final String TAG_LEVEL = "Level";
+
+    /** 縺薙・繧ｹ繧ｿ繝・け縺後後せ繧ｭ繝ｫ莉倅ｸ守畑繧ｳ繧｢縲阪→縺励※蜍穂ｽ懊☆繧九°繧堤､ｺ縺吶ヵ繝ｩ繧ｰ */
+    public static final String TAG_GRANT_FLAG = "ExpSkillGrant";
+
+    private static final int TRIG_RIGHT = 1;
+    private static final int TRIG_SHIFT = 2;
+
+    private SkillNBTUtil() {
+    }
+
+    // ========================================================================
+    // 蝓ｺ譛ｬ逧・↑繧ｹ繧ｭ繝ｫ繝ｪ繧ｹ繝域桃菴・
+    // ========================================================================
+
+    /**
+     * ItemStack 縺九ｉ繧ｹ繧ｭ繝ｫ荳隕ｧ繧定ｪｭ縺ｿ蜿悶ｋ縲・
+     *
+     * NBT縺ｫ ExpSkills 縺悟ｭ伜惠縺励↑縺・ｴ蜷医ｄ縲・
+     * 隕∫ｴ縺・縺､繧ゅ↑縺・ｴ蜷医・遨ｺ繝ｪ繧ｹ繝医ｒ霑斐☆縲・
+     *
+     * 窶ｻ 霑斐ｊ蛟､縺ｯ螟画峩縺励※繧・NBT 縺ｫ蜿肴丐縺輔ｌ縺ｪ縺・・縺ｧ縲・
+     *    螟画峩縺励◆縺・ｴ蜷医・ setSkills / addOrMergeSkill 繧剃ｽｿ縺・・
+     */
+    public static List<SkillEntry> getSkills(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(TAG_EXPSKILLS, Tag.TAG_LIST)) {
+            return Collections.emptyList();
+        }
+
+        ListTag listTag = tag.getList(TAG_EXPSKILLS, Tag.TAG_COMPOUND);
+        if (listTag.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<SkillEntry> result = new ArrayList<>();
+
+        for (Tag element : listTag) {
+            if (!(element instanceof CompoundTag compound)) {
+                continue;
+            }
+            if (!compound.contains(TAG_SKILL_ID, Tag.TAG_INT)) {
+                continue; // SkillID 縺檎┌縺・ｂ縺ｮ縺ｯ辟｡隕・
+            }
+
+            int id = compound.getInt(TAG_SKILL_ID);
+            int level = compound.contains(TAG_LEVEL, Tag.TAG_INT)
+                    ? compound.getInt(TAG_LEVEL)
+                    : 1; // Level 辟｡縺励↑繧・謇ｱ縺・
+
+            if (level <= 0) {
+                // 繝ｬ繝吶Ν0莉･荳九・辟｡隕悶☆繧具ｼ井ｸ肴ｭ｣繝・・繧ｿ髦ｲ豁｢・・
+                continue;
+            }
+
+            result.add(new SkillEntry(id, level));
+        }
+
+        return result;
+    }
+
+    /**
+     * ItemStack 縺ｫ繧ｹ繧ｭ繝ｫ荳隕ｧ繧呈嶌縺崎ｾｼ繧縲・
+     * 譌｢蟄倥・ ExpSkills 縺ｯ荳頑嶌縺阪＆繧後ｋ縲・
+     *
+     * entries 縺檎ｩｺ縺ｮ蝣ｴ蜷医・ ExpSkills 繧ｿ繧ｰ繧貞炎髯､縺吶ｋ縲・
+     */
+    public static void setSkills(ItemStack stack, List<SkillEntry> entries) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        CompoundTag tag = stack.getOrCreateTag();
+
+        if (entries == null || entries.isEmpty()) {
+            // 遨ｺ縺ｮ蝣ｴ蜷医・繧ｿ繧ｰ縺斐→豸医☆
+            tag.remove(TAG_EXPSKILLS);
+            if (tag.isEmpty()) {
+                // 菴輔ｂ谿九▲縺ｦ縺・↑縺代ｌ縺ｰ繧ｿ繧ｰ閾ｪ菴薙ｂ繧ｯ繝ｪ繧｢
+                stack.setTag(null);
+            }
+            return;
+        }
+
+        ListTag listTag = new ListTag();
+        for (SkillEntry entry : entries) {
+            if (entry.level() <= 0) {
+                continue;
+            }
+            CompoundTag compound = new CompoundTag();
+            compound.putInt(TAG_SKILL_ID, entry.skillId());
+            compound.putInt(TAG_LEVEL, entry.level());
+            listTag.add(compound);
+        }
+
+        tag.put(TAG_EXPSKILLS, listTag);
+    }
+
+    /**
+     * 謖・ｮ壹＠縺・SkillID 縺ｮ繧ｹ繧ｭ繝ｫ繧・莉ｶ謗｢縺吶・
+     * 隕九▽縺九ｉ縺ｪ縺代ｌ縺ｰ Optional.empty()縲・
+     */
+    public static Optional<SkillEntry> findSkill(ItemStack stack, int skillId) {
+        List<SkillEntry> skills = getSkills(stack);
+        for (SkillEntry entry : skills) {
+            if (entry.skillId() == skillId) {
+                return Optional.of(entry);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * 蜿ｳ繧ｯ繝ｪ繝・け邉ｻ・・IGHT_CLICK/SHIFT_RIGHT_CLICK・峨°縺､ ACTIVE/BOTH 縺ｮ繧ｹ繧ｭ繝ｫ縺ｯ縲・
+     * 縲悟酔縺倥ヨ繝ｪ繧ｬ繝ｼ蜷悟｣ｫ縲阪〒 1繧｢繧､繝・Β縺ｫ縺､縺・縺､縺ｾ縺ｧ縺ｫ蛻ｶ髯舌☆繧九・
+     *
+     * - RIGHT_CLICK 縺ｮ騾壼ｸｸ繧ｹ繧ｭ繝ｫ 縺ｨ SHIFT_RIGHT_CLICK 縺ｮ Ex繧ｹ繧ｭ繝ｫ 縺ｯ蜈ｱ蟄楼K
+     * - RIGHT_CLICK 蜷悟｣ｫ / SHIFT_RIGHT_CLICK 蜷悟｣ｫ 縺ｯ遶ｶ蜷茨ｼ亥ｾ後°繧我ｻ倥￠縺滓婿縺梧ｮ九ｋ・・
+     * - 繧ゅ＠荳｡譁ｹ繝医Μ繧ｬ繝ｼ繧呈戟縺､繧ｹ繧ｭ繝ｫ・・IGHT + SHIFT・峨′譚･縺溘ｉ縲∽ｸ｡譁ｹ縺ｨ遶ｶ蜷域桶縺・
+     *
+     * 窶ｻ 繝代ャ繧ｷ繝也ｭ峨・蟇ｾ雎｡螟厄ｼ郁､・焚莉倥＞縺ｦOK・・
+     */
+    public static void enforceUniqueRightClickActive(ItemStack stack, int addingSkillId) {
+        if (stack.isEmpty()) return;
+
+        ExSkill adding = SkillRegistry.getByNumericId(addingSkillId);
+        if (adding == null) return;
+
+        int addingMask = rightClickMask(adding);
+        if (addingMask == 0) return;
+
+        SkillRole addingRole = adding.role();
+        if (!(addingRole == SkillRole.ACTIVE || addingRole == SkillRole.BOTH)) {
+            return;
+        }
+
+        List<SkillEntry> skills = new ArrayList<>(getSkills(stack));
+        boolean changed = false;
+
+        for (int i = skills.size() - 1; i >= 0; i--) {
+            SkillEntry entry = skills.get(i);
+            if (entry.skillId() == addingSkillId) continue; // 閾ｪ蛻・・霄ｫ縺ｯ縺薙％縺ｧ縺ｯ豸医＆縺ｪ縺・
+
+            ExSkill existing = SkillRegistry.getByNumericId(entry.skillId());
+            if (existing == null) continue;
+
+            SkillRole existingRole = existing.role();
+            if (!(existingRole == SkillRole.ACTIVE || existingRole == SkillRole.BOTH)) {
+                continue;
+            }
+
+            int existingMask = rightClickMask(existing);
+            if (existingMask == 0) continue;
+
+            // 笘・ヨ繝ｪ繧ｬ繝ｼ縺瑚｢ｫ繧九ｂ縺ｮ縺縺代ｒ蜑企勁・・IGHT 縺ｨ SHIFT 縺ｯ蛻･譫縺ｧ蜈ｱ蟄伜庄閭ｽ・・
+            if ((existingMask & addingMask) != 0) {
+                skills.remove(i);
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            setSkills(stack, skills);
+        }
+    }
+
+    private static int rightClickMask(ExSkill skill) {
+        int mask = 0;
+        if (skill.triggers().contains(SkillTrigger.RIGHT_CLICK)) {
+            mask |= TRIG_RIGHT;
+        }
+        if (skill.triggers().contains(SkillTrigger.SHIFT_RIGHT_CLICK)) {
+            mask |= TRIG_SHIFT;
+        }
+        return mask;
+    }
+
+    /**
+     * 繧ｹ繧ｭ繝ｫ繧定ｿｽ蜉縺吶ｋ縲・
+     *
+     * - 蜷後§ SkillID 縺梧里縺ｫ蟄伜惠縺吶ｋ蝣ｴ蜷茨ｼ・
+     *     mergeLevel 縺・true 縺ｪ繧峨Ξ繝吶Ν繧貞刈邂・
+     *     mergeLevel 縺・false 縺ｪ繧峨Ξ繝吶Ν繧剃ｸ頑嶌縺・
+     * - 蟄伜惠縺励↑縺・ｴ蜷茨ｼ壽眠隕剰ｿｽ蜉
+     */
+    public static void addOrMergeSkill(ItemStack stack, int skillId, int level, boolean mergeLevel) {
+        if (stack.isEmpty() || level <= 0) {
+            return;
+        }
+
+        List<SkillEntry> skills = new ArrayList<>(getSkills(stack));
+        boolean found = false;
+
+        for (int i = 0; i < skills.size(); i++) {
+            SkillEntry entry = skills.get(i);
+            if (entry.skillId() == skillId) {
+                int newLevel = mergeLevel ? entry.level() + level : level;
+                if (newLevel <= 0) {
+                    // 0莉･荳九↑繧牙炎髯､謇ｱ縺・
+                    skills.remove(i);
+                } else {
+                    skills.set(i, new SkillEntry(skillId, newLevel));
+                }
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            skills.add(new SkillEntry(skillId, level));
+        }
+
+        setSkills(stack, skills);
+    }
+
+    /**
+     * 謖・ｮ壹＠縺・SkillID 繧貞炎髯､縺吶ｋ縲・
+     */
+    public static void removeSkill(ItemStack stack, int skillId) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        List<SkillEntry> skills = new ArrayList<>(getSkills(stack));
+        boolean changed = skills.removeIf(entry -> entry.skillId() == skillId);
+
+        if (changed) {
+            setSkills(stack, skills);
+        }
+    }
+
+    // ========================================================================
+    // 莉倅ｸ守畑繝輔Λ繧ｰ (ExpSkillGrant)
+    // ========================================================================
+
+    /**
+     * 縺薙・繧ｹ繧ｿ繝・け縺後後せ繧ｭ繝ｫ莉倅ｸ守畑繧ｳ繧｢縲阪→縺励※謇ｱ繧上ｌ繧九°縺ｩ縺・°縲・
+     */
+    public static boolean isGrantCore(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.getBoolean(TAG_GRANT_FLAG);
+    }
+
+    /**
+     * 縺薙・繧ｹ繧ｿ繝・け繧偵後せ繧ｭ繝ｫ莉倅ｸ守畑繧ｳ繧｢縲阪Δ繝ｼ繝峨↓縺吶ｋ/隗｣髯､縺吶ｋ縲・
+     */
+    public static void setGrantCore(ItemStack stack, boolean value) {
+        if (stack.isEmpty()) return;
+        CompoundTag tag = stack.getOrCreateTag();
+        if (value) {
+            tag.putBoolean(TAG_GRANT_FLAG, true);
+        } else {
+            tag.remove(TAG_GRANT_FLAG);
+            if (tag.isEmpty()) {
+                stack.setTag(null);
+            }
+        }
+    }
+
+    /**
+     * NBT荳翫・1繧ｹ繧ｭ繝ｫ繧定｡ｨ縺吶す繝ｳ繝励Ν縺ｪ繝ｬ繧ｳ繝ｼ繝峨・
+     * - 謨ｰ蛟､ SkillID
+     * - Level
+     */
+    public record SkillEntry(int skillId, int level) {
+    }
+}
+
+==========================================
+File: skill\SkillPassiveTickEvents.java
+==========================================
+package com.div.expansionskills.skill;
+
+import com.div.expansionskills.ExpansionSkills;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.ArrayList;
+
+/**
+ * PASSIVE 繝医Μ繧ｬ繝ｼ縺ｮ繧ｹ繧ｭ繝ｫ繧偵∵ｯ守ｧ抵ｼ・0tick縺斐→・峨↓縺ｾ縺ｨ繧√※蜃ｦ逅・☆繧九け繝ｩ繧ｹ縲・
+ *
+ * - 繧ｵ繝ｼ繝舌・繧ｵ繧､繝峨・縺ｿ
+ * - Tick 縺ｮ Phase.END 縺ｮ縺ｿ
+ * - gameTime % 20 == 0 縺ｮ縺ｨ縺阪□縺醍匱蜍・
+ */
+@Mod.EventBusSubscriber(modid = ExpansionSkills.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class SkillPassiveTickEvents {
+
+    private SkillPassiveTickEvents() {
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        Player player = event.player;
+
+        // 繧ｯ繝ｩ繧､繧｢繝ｳ繝亥・縺ｧ縺ｯ蜍輔°縺輔↑縺・
+        if (player.level().isClientSide) {
+            return;
+        }
+
+        // END 繝輔ぉ繝ｼ繧ｺ縺縺台ｽｿ縺・ｼ・tick縺ｫ1蝗槭□縺托ｼ・
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
+        // 繧ｹ繝壹け繝・う繧ｿ繝ｼ繧・ｭｻ菴薙・蜃ｦ逅・＠縺ｪ縺・
+        if (player.isSpectator() || !player.isAlive()) {
+            return;
+        }
+
+        // 20tick (=1遘・ 縺斐→縺ｫ縺縺大・逅・
+        long gameTime = player.level().getGameTime();
+        if ((gameTime % 20L) != 0L) {
+            return;
+        }
+
+        List<SkillInstance> passiveSkills = new ArrayList<>();
+
+        // 荳｡謇・
+        collectPassiveSkillsFromStack(player.getMainHandItem(), SkillSlot.MAINHAND, passiveSkills);
+        collectPassiveSkillsFromStack(player.getOffhandItem(), SkillSlot.OFFHAND, passiveSkills);
+
+        // 髦ｲ蜈ｷ繧ｹ繝ｭ繝・ヨ
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (!slot.isArmor()) continue;
+            ItemStack armor = player.getItemBySlot(slot);
+            SkillSlot skillSlot = armorSlotToSkillSlot(slot);
+            collectPassiveSkillsFromStack(armor, skillSlot, passiveSkills);
+        }
+
+        if (passiveSkills.isEmpty()) {
+            return;
+        }
+
+        // 縺薙％縺ｧ PASSIVE 繧ｹ繧ｭ繝ｫ繧剃ｸ諡ｬ縺ｧ逋ｺ蜍・
+        for (SkillInstance inst : passiveSkills) {
+            int skillId = inst.skillId();
+
+            // 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝荳ｭ縺ｪ繧峨せ繧ｭ繝・・
+            if (SkillCooldownCapability.isOnCooldown(player, skillId)) {
+                continue;
+            }
+
+            SkillContext ctx = new SkillContext(
+                    player,
+                    inst.sourceStack(),
+                    inst.slot(),
+                    skillId,
+                    inst.level()
+            );
+
+            ExSkill skill = inst.skill();
+            // 笘・ExSkill 縺ｮ onTick 繧貞他縺ｶ・・ASSIVE 逕ｨ・・
+            skill.onTick(ctx);
+
+            int cooldown = ctx.getCooldownTicks();
+            if (cooldown > 0) {
+                SkillCooldownCapability.setCooldown(player, skillId, cooldown);
+            }
+        }
+    }
+
+    // ========================================================================
+    // 蜈ｱ騾壹・繝ｫ繝代・
+    // ========================================================================
+
+    /**
+     * 陬・ｙ繧ｹ繝ｭ繝・ヨ 竊・SkillSlot 螟画鋤
+     * ・・killRuntimeEvents 縺ｨ蜷後§繝ｭ繧ｸ繝・け繧偵％縺薙↓繧ゅさ繝斐・・・
+     */
+    private static SkillSlot armorSlotToSkillSlot(EquipmentSlot armorSlot) {
+        return switch (armorSlot) {
+            case HEAD -> SkillSlot.HELMET;
+            case CHEST -> SkillSlot.CHEST;
+            case LEGS -> SkillSlot.LEGS;
+            case FEET -> SkillSlot.BOOTS;
+            default -> throw new IllegalArgumentException("Not an armor slot: " + armorSlot);
+        };
+    }
+
+    /**
+     * 謖・ｮ壹せ繧ｿ繝・け縺九ｉ縲訓ASSIVE 繝医Μ繧ｬ繝ｼ繧呈戟縺､ ACTIVE/BOTH 繧ｹ繧ｭ繝ｫ縲阪ｒ謚ｽ蜃ｺ縲・
+     */
+    private static void collectPassiveSkillsFromStack(ItemStack stack,
+                                                      SkillSlot slot,
+                                                      List<SkillInstance> out) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        List<SkillNBTUtil.SkillEntry> entries = SkillNBTUtil.getSkills(stack);
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        for (SkillNBTUtil.SkillEntry entry : entries) {
+            int skillId = entry.skillId();
+            int level = entry.level();
+
+            ExSkill skill = SkillRegistry.getByNumericId(skillId);
+            if (skill == null) {
+                continue;
+            }
+
+            // 笘・縺薙％縺ｯ enum 蜷阪↓蜷医ｏ縺帙※螟画峩
+            //   莉墓ｧ俶嶌縺縺ｨ SkillTrigger 縺ｫ PASSIVE 縺後≠繧九・縺ｧ PASSIVE 繧呈Φ螳・
+            //   繧ゅ＠ SkillTrigger.PASSIVE_TICK 縺ｪ繧峨％縺薙ｒ譖ｸ縺肴鋤縺医※縺ｭ縲・
+            EnumSet<SkillTrigger> triggers = skill.triggers();
+            if (!triggers.contains(SkillTrigger.PASSIVE_TICK)) {
+                continue;
+            }
+
+            // 逋ｺ蜍穂ｽ咲ｽｮ縺ｮ蛻ｶ髯撰ｼ・alidSlots・・
+            EnumSet<SkillSlot> validSlots = skill.validSlots();
+            if (!SkillSlot.matches(validSlots, slot)) {
+                continue;
+            }
+
+            SkillRole role = skill.role();
+            // 迴ｾ譎らせ縺ｧ縺ｯ縲悟ｮ滄圀縺ｫ onTick 繧呈戟縺､縺ｮ縺ｯ ACTIVE/BOTH縲阪→諠ｳ螳壹＠縺ｦ MODIFIER 蜊倅ｽ薙・髯､螟・
+            if (role == SkillRole.MODIFIER) {
+                continue;
+            }
+
+            out.add(new SkillInstance(skill, skillId, level, slot, stack));
+        }
+    }
+
+    /**
+     * 縺薙・繧ｯ繝ｩ繧ｹ蟆ら畑縺ｮ繧ｷ繝ｳ繝励Ν縺ｪ SkillInstance
+     */
+    private record SkillInstance(
+            ExSkill skill,
+            int skillId,
+            int level,
+            SkillSlot slot,
+            ItemStack sourceStack
+    ) {}
+}
+
+==========================================
+File: skill\SkillRarity.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.ChatFormatting;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ縺ｮ繝ｬ繧｢繝ｪ繝・ぅ縲・
+ * common, rare, hype, epic, Extend
+ */
+public enum SkillRarity {
+    COMMON("common", ChatFormatting.WHITE),
+    RARE("rare", ChatFormatting.AQUA),
+    HYPE("hype", ChatFormatting.GOLD),
+    EPIC("epic", ChatFormatting.LIGHT_PURPLE),
+    EXTEND("extend", ChatFormatting.RED);
+
+    private final String id;
+    private final ChatFormatting formatting;
+
+    SkillRarity(String id, ChatFormatting formatting) {
+        this.id = id;
+        this.formatting = formatting;
+    }
+
+    /** 繝・・繧ｿ逕ｨ縺ｮID・亥ｰ乗枚蟄暦ｼ・*/
+    public String id() {
+        return id;
+    }
+
+    /** 陦ｨ遉ｺ逕ｨ・郁ｦ∵悍縺ｫ蜷医ｏ縺帙※ Extend 縺縺大・鬆ｭ螟ｧ譁・ｭ暦ｼ・*/
+    public String displayName() {
+        return this == EXTEND ? "Extend" : id;
+    }
+
+    /** 蜷榊燕濶ｲ縺ｪ縺ｩ縺ｫ菴ｿ縺・ヵ繧ｩ繝ｼ繝槭ャ繝・*/
+    public ChatFormatting formatting() {
+        return formatting;
+    }
+
+    public static SkillRarity fromId(String id) {
+        if (id == null) return COMMON;
+        String s = id.trim().toLowerCase();
+        for (SkillRarity r : values()) {
+            if (r.id.equals(s)) return r;
+        }
+        // "Extend" 縺ｿ縺溘＞縺ｪ陦ｨ險倥ｆ繧後ｂ蜷ｸ蜿・
+        if ("extend".equals(s)) return EXTEND;
+        return COMMON;
+    }
+}
+
+==========================================
+File: skill\SkillRegistry.java
+==========================================
+package com.div.expansionskills.skill;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.language.ModFileScanData;
+import org.objectweb.asm.Type;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.lang.reflect.Modifier;
+import java.util.*;
+
+/**
+ * ExSkill 縺ｮ繝ｬ繧ｸ繧ｹ繝医Μ縲・ *
+ * 譁ｹ驥・
+ * - 繧ｹ繧ｭ繝ｫ縺ｮ numericId 縺ｯ莠呈鋤諤ｧ縺ｮ縺溘ａ縲悟崋螳壹・繧ｹ繧ｭ繝ｫ蛛ｴ縺ｧ螳｣險)縲・ * - @AutoSkill 縺御ｻ倥＞縺溘け繝ｩ繧ｹ縺縺代せ繧ｭ繝ｫ縺ｨ縺励※隱崎ｭ倥＠縲∬・蜍慕匳骭ｲ縺吶ｋ縲・ */
+public final class SkillRegistry {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("ExpansionSkills-SkillRegistry");
+
+    /** numericId -> skill */
+    private static final Map<Integer, ExSkill> BY_NUMERIC = new HashMap<>();
+    /** resource location -> skill */
+    private static final Map<ResourceLocation, ExSkill> BY_RL = new HashMap<>();
+    /** skill instance -> numericId */
+    private static final Map<ExSkill, Integer> NUMERIC_IDS = new IdentityHashMap<>();
+
+    private static boolean FROZEN = false;
+
+    private SkillRegistry() {
+    }
+
+    /**
+     * ExpansionSkills#commonSetup 縺九ｉ蜻ｼ縺ｰ繧後ｋ蛻晄悄蛹悶・     * 縺薙％縺ｧ縺薙・MOD縺ｮ繧ｹ繧ｭ繝ｫ繧堤匳骭ｲ縺吶ｋ縲・     */
+    public static void init() {
+        LOGGER.info("[SkillRegistry] init called. current registered skill count = {}", BY_NUMERIC.size());
+        registerAllAnnotatedSkills();
+        LOGGER.info("[SkillRegistry] registered skills. total = {}", BY_NUMERIC.size());
+    }
+
+    private static void registerAllAnnotatedSkills() {
+        Type annoType = Type.getType(AutoSkill.class);
+
+        // Forge 縺ｮ繧ｹ繧ｭ繝｣繝ｳ諠・ｱ縺九ｉ @AutoSkill 繧呈鏡縺・ｼ医け繝ｩ繧ｹ繧堤ｷ丞ｽ薙◆繧翫Ο繝ｼ繝峨＠縺ｪ縺・ｼ・        for (ModFileScanData scanData : ModList.get().getAllScanData()) {
+            for (ModFileScanData.AnnotationData a : scanData.getAnnotations()) {
+                if (!annoType.equals(a.annotationType())) continue;
+
+                String className = a.clazz().getClassName();
+                Object idObj = a.annotationData().get("numericId");
+                if (!(idObj instanceof Integer numericId)) {
+                    LOGGER.error("[SkillRegistry] @AutoSkill numericId missing or not int on {}", className);
+                    continue;
+                }
+
+                try {
+                    Class<?> clazz = Class.forName(className);
+                    if (!ExSkill.class.isAssignableFrom(clazz)) {
+                        LOGGER.warn("[SkillRegistry] @AutoSkill found on non-ExSkill class: {}", className);
+                        continue;
+                    }
+                    if (clazz.isInterface() || Modifier.isAbstract(clazz.getModifiers())) {
+                        LOGGER.warn("[SkillRegistry] @AutoSkill found on non-instantiable class: {}", className);
+                        continue;
+                    }
+
+                    @SuppressWarnings("unchecked")
+                    Class<? extends ExSkill> skillClass = (Class<? extends ExSkill>) clazz;
+
+                    ExSkill skill = skillClass.getDeclaredConstructor().newInstance();
+                    register(skill, numericId);
+
+                } catch (Throwable t) {
+                    LOGGER.error("[SkillRegistry] Failed to load/register skill class {}", className, t);
+                }
+            }
+        }
+    }
+
+    /**
+     * 蝗ｺ螳・numericId 縺ｧ逋ｻ骭ｲ縺吶ｋ縲・     * @return 逋ｻ骭ｲ縺輔ｌ縺・numericId
+     */
+    public static synchronized int register(ExSkill skill, int numericId) {
+        if (FROZEN) {
+            throw new IllegalStateException("SkillRegistry is already frozen; no more skills can be registered.");
+        }
+
+        if (numericId < 0) {
+            throw new IllegalArgumentException("numericId must be >= 0: " + numericId);
+        }
+
+        if (BY_NUMERIC.containsKey(numericId)) {
+            ExSkill existing = BY_NUMERIC.get(numericId);
+            throw new IllegalStateException("Duplicate numericId " + numericId + " : " + existing.id() + " vs " + skill.id());
+        }
+
+        ResourceLocation rl = skill.id();
+        if (BY_RL.containsKey(rl)) {
+            throw new IllegalStateException("Duplicate skill id: " + rl);
+        }
+
+        BY_NUMERIC.put(numericId, skill);
+        BY_RL.put(rl, skill);
+        NUMERIC_IDS.put(skill, numericId);
+
+        LOGGER.info("[SkillRegistry] Registered skill {} with numeric id {}", rl, numericId);
+        return numericId;
+    }
+
+    public static ExSkill getByNumericId(int id) {
+        return BY_NUMERIC.get(id);
+    }
+
+    public static ExSkill getByResourceLocation(ResourceLocation rl) {
+        return BY_RL.get(rl);
+    }
+
+    public static int getNumericId(ExSkill skill) {
+        return NUMERIC_IDS.getOrDefault(skill, -1);
+    }
+
+    public static void freeze() {
+        FROZEN = true;
+        LOGGER.info("[SkillRegistry] Frozen. total registered skills = {}", BY_NUMERIC.size());
+    }
+
+    /**
+     * 逋ｻ骭ｲ貂医∩繧ｹ繧ｭ繝ｫ繧・numericId 譏・・〒霑斐☆縲・     */
+    public static Map<Integer, ExSkill> getAllRegistered() {
+        return Collections.unmodifiableMap(new TreeMap<>(BY_NUMERIC));
+    }
+}
+
+==========================================
+File: skill\SkillRole.java
+==========================================
+package com.div.expansionskills.skill;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ縺ｮ蠖ｹ蜑ｲ・・CTIVE / MODIFIER / BOTH・峨・
+ */
+public enum SkillRole {
+    /** 繧ｹ繧ｭ繝ｫ閾ｪ菴薙′陦悟虚繧定ｵｷ縺薙☆・医ユ繝ｬ繝晄脈繧翫↑縺ｩ・・*/
+    ACTIVE,
+    /** 莉悶せ繧ｭ繝ｫ縺ｮ謖吝虚繧・焚蛟､繧定｣懈ｭ｣縺吶ｋ・医け繝ｼ繝ｫ繧ｿ繧､繝遏ｭ邵ｮ縺ｪ縺ｩ・・*/
+    MODIFIER,
+    /** 荳｡譁ｹ縺ｮ蠖ｹ蜑ｲ繧呈戟縺､迚ｹ谿翫せ繧ｭ繝ｫ逕ｨ */
+    BOTH
+}
+
+==========================================
+File: skill\SkillRuntimeEvents.java
+==========================================
+package com.div.expansionskills.skill;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.fusion.SkillFusionRegistry;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.*;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ縺ｮ繝ｩ繝ｳ繧ｿ繧､繝逋ｺ蜍輔う繝吶Φ繝茨ｼ亥承繧ｯ繝ｪ繝・け / 繧ｷ繝輔ヨ蜿ｳ繧ｯ繝ｪ繝・け / 謌ｦ髣倡ｳｻ・・
+ */
+@Mod.EventBusSubscriber(modid = ExpansionSkills.MODID)
+public final class SkillRuntimeEvents {
+
+    private SkillRuntimeEvents() {}
+
+    // ===============================
+    // 蜿ｳ繧ｯ繝ｪ繝・け・磯壼ｸｸ/EX・・
+    // ===============================
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        Player player = event.getEntity();
+        if (player == null) {
+            return;
+        }
+
+        // 繧ｹ繝九・繧ｯ譎ゅ・ SHIFT_RIGHT_CLICK縲√◎繧御ｻ･螟悶・ RIGHT_CLICK
+        SkillTrigger trigger = player.isShiftKeyDown()
+                ? SkillTrigger.SHIFT_RIGHT_CLICK
+                : SkillTrigger.RIGHT_CLICK;
+
+        ItemStack mainHand = player.getMainHandItem();
+        ItemStack offHand = player.getOffhandItem();
+
+        handleRightClickSkills(player, mainHand, offHand, event, trigger);
+    }
+
+    private static void handleRightClickSkills(Player player,
+                                               ItemStack mainHand,
+                                               ItemStack offHand,
+                                               PlayerInteractEvent.RightClickItem event,
+                                               SkillTrigger trigger) {
+
+        SkillInstance activeFromOffhand = findFirstActiveSkillOnStack(
+                offHand, SkillSlot.OFFHAND, trigger
+        );
+        SkillInstance activeFromMainhand = findFirstActiveSkillOnStack(
+                mainHand, SkillSlot.MAINHAND, trigger
+        );
+
+        SkillInstance chosenActive = activeFromOffhand != null ? activeFromOffhand : activeFromMainhand;
+        if (chosenActive == null) {
+            return;
+        }
+
+        // ---- 蜷域・・域｡・・峨％縺薙°繧・----
+        // 縺昴・繝医Μ繧ｬ繝ｼ蜃ｦ逅・・縺ｧ縺縺代悟粋謌千ｵ先棡縺ｫ荵励▲蜿悶ｉ繧後ｋ縲阪・
+        // 莉悶ヨ繝ｪ繧ｬ繝ｼ蛛ｴ・井ｾ・ SHIFT_RIGHT_CLICK・峨・蛻･繧､繝吶Φ繝医↑縺ｮ縺ｧ蠖ｱ髻ｿ縺励↑縺・・
+        Map<Integer, Integer> presentLevels = collectAllSkillLevels(player, mainHand, offHand);
+
+        SkillInstance finalActive = chosenActive;
+        Optional<SkillFusionRegistry.FusedResult> fusedOpt =
+                SkillFusionRegistry.tryFuseForTrigger(trigger, chosenActive.skillId(), presentLevels);
+
+        if (fusedOpt.isPresent()) {
+            SkillFusionRegistry.FusedResult fused = fusedOpt.get();
+            ExSkill fusedSkill = SkillRegistry.getByNumericId(fused.resultSkillId());
+            if (fusedSkill != null && fusedSkill.triggers().contains(trigger)) {
+                finalActive = new SkillInstance(
+                        fusedSkill,
+                        fused.resultSkillId(),
+                        fused.levelSum(),
+                        chosenActive.slot(),
+                        chosenActive.sourceStack()
+                );
+            }
+        }
+        // ---- 蜷域・・域｡・・峨％縺薙∪縺ｧ ----
+
+        int skillId = finalActive.skillId();
+        int level = finalActive.level();
+
+        if (SkillCooldownCapability.isOnCooldown(player, skillId)) {
+            return;
+        }
+
+        List<SkillInstance> modifiers = new ArrayList<>();
+
+        collectModifierSkillsFromStack(mainHand, SkillSlot.MAINHAND, modifiers);
+        collectModifierSkillsFromStack(offHand, SkillSlot.OFFHAND, modifiers);
+
+        for (EquipmentSlot armorSlot : EquipmentSlot.values()) {
+            if (!armorSlot.isArmor()) continue;
+            ItemStack armor = player.getItemBySlot(armorSlot);
+            SkillSlot skillSlot = armorSlotToSkillSlot(armorSlot);
+            collectModifierSkillsFromStack(armor, skillSlot, modifiers);
+        }
+
+        SkillContext ctx = new SkillContext(
+                player,
+                finalActive.sourceStack(),
+                finalActive.slot(),
+                skillId,
+                level
+        );
+
+        ExSkill exSkill = finalActive.skill();
+        callActiveSkillTrigger(exSkill, trigger, ctx, event);
+
+        for (SkillInstance mod : modifiers) {
+            ExSkill modSkill = mod.skill();
+            if (modSkill.role() == SkillRole.MODIFIER || modSkill.role() == SkillRole.BOTH) {
+                modSkill.modifyCooldown(ctx);
+            }
+        }
+
+        int cooldownTicks = ctx.getCooldownTicks();
+        if (cooldownTicks > 0) {
+            SkillCooldownCapability.setCooldown(player, skillId, cooldownTicks);
+        }
+    }
+
+    /**
+     * 繝励Ξ繧､繝､繝ｼ陬・ｙ荳蠑上°繧峨せ繧ｭ繝ｫID->Lv 繧帝寔險茨ｼ亥酔縺・skillId 縺ｯ蜈亥享縺｡・・
+     * 蜷域・譚｡莉ｶ繝√ぉ繝・け逕ｨ縲・BT縺ｯ譖ｸ縺肴鋤縺医↑縺・・
+     */
+    private static Map<Integer, Integer> collectAllSkillLevels(Player player, ItemStack mainHand, ItemStack offHand) {
+        Map<Integer, Integer> out = new LinkedHashMap<>();
+
+        collectAllSkillsFromStack(mainHand, out);
+        collectAllSkillsFromStack(offHand, out);
+
+        for (EquipmentSlot armorSlot : EquipmentSlot.values()) {
+            if (!armorSlot.isArmor()) continue;
+            ItemStack armor = player.getItemBySlot(armorSlot);
+            collectAllSkillsFromStack(armor, out);
+        }
+        return out;
+    }
+
+    private static void collectAllSkillsFromStack(ItemStack stack, Map<Integer, Integer> out) {
+        if (stack.isEmpty()) return;
+        List<SkillNBTUtil.SkillEntry> entries = SkillNBTUtil.getSkills(stack);
+        if (entries.isEmpty()) return;
+
+        for (SkillNBTUtil.SkillEntry e : entries) {
+            // 蜷御ｸID縺ｯ蜈亥享縺｡・亥ｾ後°繧画爾邏｢縺輔ｌ繧九ｂ縺ｮ繧貞ｼｾ縺擾ｼ・
+            out.putIfAbsent(e.skillId(), e.level());
+        }
+    }
+
+    private static SkillInstance findFirstActiveSkillOnStack(ItemStack stack,
+                                                             SkillSlot slot,
+                                                             SkillTrigger trigger) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+
+        List<SkillNBTUtil.SkillEntry> entries = SkillNBTUtil.getSkills(stack);
+        if (entries.isEmpty()) {
+            return null;
+        }
+
+        for (SkillNBTUtil.SkillEntry entry : entries) {
+            int skillId = entry.skillId();
+            int level = entry.level();
+
+            ExSkill skill = SkillRegistry.getByNumericId(skillId);
+            if (skill == null) {
+                continue;
+            }
+
+            EnumSet<SkillTrigger> triggers = skill.triggers();
+            if (!triggers.contains(trigger)) {
+                continue;
+            }
+
+            EnumSet<SkillSlot> validSlots = skill.validSlots();
+            if (!SkillSlot.matches(validSlots, slot)) {
+                continue;
+            }
+
+            SkillRole role = skill.role();
+            if (role == SkillRole.MODIFIER) {
+                continue;
+            }
+
+            return new SkillInstance(skill, skillId, level, slot, stack);
+        }
+        return null;
+    }
+
+    private static void collectModifierSkillsFromStack(ItemStack stack,
+                                                       SkillSlot slot,
+                                                       List<SkillInstance> out) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        List<SkillNBTUtil.SkillEntry> entries = SkillNBTUtil.getSkills(stack);
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        for (SkillNBTUtil.SkillEntry entry : entries) {
+            int skillId = entry.skillId();
+            int level = entry.level();
+
+            ExSkill skill = SkillRegistry.getByNumericId(skillId);
+            if (skill == null) {
+                continue;
+            }
+
+            SkillRole role = skill.role();
+            if (role != SkillRole.MODIFIER && role != SkillRole.BOTH) {
+                continue;
+            }
+
+            EnumSet<SkillSlot> validSlots = skill.validSlots();
+            if (!SkillSlot.matches(validSlots, slot)) {
+                continue;
+            }
+
+            out.add(new SkillInstance(skill, skillId, level, slot, stack));
+        }
+    }
+
+    private static SkillSlot armorSlotToSkillSlot(EquipmentSlot armorSlot) {
+        return switch (armorSlot) {
+            case HEAD -> SkillSlot.HELMET;
+            case CHEST -> SkillSlot.CHEST;
+            case LEGS -> SkillSlot.LEGS;
+            case FEET -> SkillSlot.BOOTS;
+            default -> SkillSlot.MAINHAND;
+        };
+    }
+
+
+    private static void callActiveSkillTrigger(ExSkill skill,
+                                               SkillTrigger trigger,
+                                               SkillContext ctx,
+                                               PlayerInteractEvent.RightClickItem event) {
+        if (trigger == SkillTrigger.RIGHT_CLICK) {
+            skill.onRightClick(ctx, event);
+        } else if (trigger == SkillTrigger.SHIFT_RIGHT_CLICK) {
+            skill.onShiftRightClick(ctx, event);
+        }
+    }
+
+    // ===============================
+    // 謌ｦ髣倡ｳｻ繝医Μ繧ｬ繝ｼ・域里蟄倥・縺ｾ縺ｾ・・
+    // ===============================
+
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!(entity instanceof Player player)) {
+            return;
+        }
+
+        // 譌｢蟄伜ｮ溯｣・ｼ育怐逡･縺帙★縺ｫ蜈・・縺ｾ縺ｾ谿九☆縺ｹ縺阪□縺後〇IP迚医↓蜷医ｏ縺帙※縺昴・縺ｾ縺ｾ菴ｿ縺｣縺ｦ縺ｭ・・
+        // 窶ｻ縺ゅ↑縺溘・ZIP蜀・〒縺ｯ縺薙・荳九↓譌｢縺ｫ螳溯｣・′縺ゅｋ縺ｮ縺ｧ縲√％縺薙・窶懷・繝輔ぃ繧､繝ｫ縺ｮ谿九ｊ窶昴ｒ縺昴・縺ｾ縺ｾ谿九＠縺ｦOK
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!(entity instanceof Player player)) {
+            return;
+        }
+
+        // 蜷御ｸ奇ｼ亥・繝輔ぃ繧､繝ｫ縺ｮ谿九ｊ繧偵◎縺ｮ縺ｾ縺ｾ・・
+    }
+
+    // =======================================================================
+    // 蜿ｳ繧ｯ繝ｪ繝・け縺ｧ菴ｿ縺・窶懊％縺ｮ繧ｯ繝ｩ繧ｹ蟆ら畑窶・SkillInstance
+    // =======================================================================
+    record SkillInstance(
+            ExSkill skill,
+            int skillId,
+            int level,
+            SkillSlot slot,
+            ItemStack sourceStack
+    ) {}
+}
+
+==========================================
+File: skill\SkillSlot.java
+==========================================
+package com.div.expansionskills.skill;
+
+import java.util.EnumSet;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ縺ｮ縲瑚｣・ｙ菴咲ｽｮ / 莉倅ｸ惹ｽ咲ｽｮ縲阪・蛻・｡槭・
+ *
+ * - 逋ｺ蜍募・: validSlots() 縺ｨ辣ｧ蜷医＠縺ｦ縲後％縺ｮ蝣ｴ謇縺九ｉ逋ｺ蜍輔＠縺ｦ繧医＞縺九阪ｒ蛻､螳・
+ * - 莉倅ｸ主・: allowedAttachSlots() 縺ｨ辣ｧ蜷医＠縺ｦ縲後％縺ｮ繧｢繧､繝・Β縺ｫ莉倅ｸ弱＠縺ｦ繧医＞縺九阪ｒ蛻､螳・
+ */
+public enum SkillSlot {
+    // 謇・
+    MAINHAND,
+    OFFHAND,
+
+    // 髦ｲ蜈ｷ繧ｹ繝ｭ繝・ヨ
+    HELMET,
+    CHEST,
+    LEGS,
+    BOOTS,
+
+    /**
+     * 縲碁亟蜈ｷ縺ｪ繧峨←縺薙〒繧０K縲阪→縺・≧螳｣險逕ｨ縲・
+     * 蜈ｷ菴鍋噪縺ｪ HELMET/CHEST/LEGS/BOOTS 縺ｮ縺ｩ繧後°縺ｨ繝槭ャ繝√☆繧後・險ｱ蜿ｯ縺吶ｋ縲・
+     */
+    ARMOR_ANY,
+
+    /**
+     * 蟆・擂逕ｨ縲よ欠霈ｪ繝ｻ繧｢繧ｯ繧ｻ繧ｵ繝ｪ繝ｼ繧ｹ繝ｭ繝・ヨ縺ｪ縺ｩ繧定ｿｽ蜉縺励◆縺・→縺阪↓菴ｿ縺・・
+     */
+    ACCESSORY,
+
+    /**
+     * 螳悟・縺ｫ縺ｩ縺薙〒繧０K縲・
+     * validSlots / allowedAttachSlots 縺ｮ荳｡譁ｹ縺ｧ縲悟宛髯舌↑縺励阪ｒ諢丞袖縺吶ｋ縲・
+     */
+    ANY;
+
+    /**
+     * armorSlot 縺碁亟蜈ｷ繧ｹ繝ｭ繝・ヨ縺九←縺・°縲・
+     */
+    public static boolean isArmorSlot(SkillSlot slot) {
+        return slot == HELMET || slot == CHEST || slot == LEGS || slot == BOOTS;
+    }
+
+    /**
+     * 繧ｹ繧ｭ繝ｫ蛛ｴ縺ｮ allowed/validSlots (allowed) 縺後・
+     * 螳滄圀縺ｮ陬・ｙ菴咲ｽｮ actual 繧定ｨｱ蜿ｯ縺吶ｋ縺九←縺・°縲・
+     *
+     * 繝ｫ繝ｼ繝ｫ:
+     * - ANY 縺後≠繧後・蟶ｸ縺ｫOK
+     * - actual 閾ｪ菴薙′蜷ｫ縺ｾ繧後※縺・ｌ縺ｰOK
+     * - actual 縺碁亟蜈ｷ繧ｹ繝ｭ繝・ヨ縺ｧ縲、RMOR_ANY 縺悟性縺ｾ繧後※縺・ｌ縺ｰOK
+     */
+    public static boolean matches(EnumSet<SkillSlot> allowed, SkillSlot actual) {
+        if (allowed.contains(ANY)) {
+            return true;
+        }
+        if (allowed.contains(actual)) {
+            return true;
+        }
+        if (isArmorSlot(actual) && allowed.contains(ARMOR_ANY)) {
+            return true;
+        }
+        return false;
+    }
+}
+
+==========================================
+File: skill\SkillTrigger.java
+==========================================
+package com.div.expansionskills.skill;
+
+/**
+ * 繧ｹ繧ｭ繝ｫ縺ｮ逋ｺ蜍輔ヨ繝ｪ繧ｬ繝ｼ遞ｮ蛻･縲・
+ * 莉墓ｧ俶嶌縺ｮ縲・.1 繧ｹ繧ｭ繝ｫ蛻・｡槭阪↓蟇ｾ蠢懊・
+ */
+public enum SkillTrigger {
+    RIGHT_CLICK,
+    SHIFT_RIGHT_CLICK,
+    PASSIVE_TICK,
+    ON_ATTACK,
+    ON_HURT,
+    ON_KILL
+}
+
+==========================================
+File: skill\fusion\FusionRule.java
+==========================================
+package com.div.expansionskills.skill.fusion;
+
+import com.div.expansionskills.skill.SkillTrigger;
+
+import java.util.Set;
+
+/**
+ * 蜷域・繝ｫ繝ｼ繝ｫ・域｡・: 荵励▲蜿悶ｊ縺ｯ resultTrigger 縺ｮ蜃ｦ逅・・縺ｧ縺ｮ縺ｿ襍ｷ縺薙☆・・
+ *
+ * inputs: 蠢・ｦ√↑繝吶・繧ｹ繧ｹ繧ｭ繝ｫ縺ｮ numericId
+ * resultSkillId: 蜷域・蠕後せ繧ｭ繝ｫ縺ｮ numericId
+ * resultTrigger: 縺薙・蜷域・縺後檎匱蜍輔ｒ荵励▲蜿悶ｋ縲阪ヨ繝ｪ繧ｬ繝ｼ
+ * priority: 蜷梧凾謌千ｫ区凾縺ｮ蜆ｪ蜈磯・ｽ搾ｼ亥､ｧ縺阪＞縺ｻ縺ｩ蜆ｪ蜈茨ｼ・
+ */
+public record FusionRule(
+        String id,
+        int priority,
+        Set<Integer> inputs,
+        int resultSkillId,
+        SkillTrigger resultTrigger
+) {}
+
+==========================================
+File: skill\fusion\SkillFusionRegistry.java
+==========================================
+package com.div.expansionskills.skill.fusion;
+
+import com.div.expansionskills.skill.SkillTrigger;
+
+import java.util.*;
+
+/**
+ * 蜷域・繝ｫ繝ｼ繝ｫ逋ｻ骭ｲ・・愛螳壹・
+ * 縺薙％縺ｯ縲後Ν繝ｼ繝ｫ縺ｨ蛻､螳壹阪□縺代ｒ諡・ｽ薙＠縺ｦ縲¨BT繧・う繝吶Φ繝医↓縺ｯ隗ｦ繧峨↑縺・・
+ */
+public final class SkillFusionRegistry {
+    private SkillFusionRegistry() {}
+
+    public record FusedResult(int resultSkillId, int levelSum) {}
+
+    // 繝ｫ繝ｼ繝ｫ荳隕ｧ・亥ｿ・ｦ√↑繧牙ｾ後〒繝・・繧ｿ鬧・虚蛹悶〒縺阪ｋ繧医≧縺ｫ縺薙％縺ｫ髫秘屬・・
+    private static final List<FusionRule> RULES = new ArrayList<>();
+
+    public static void clearAndRegisterDefaults() {
+        RULES.clear();
+
+        // TODO: 縺薙％縺ｫ繝ｫ繝ｼ繝ｫ繧堤匳骭ｲ縺励※縺・￥
+        // 萓具ｼ画ｼ乗ｰｴ貍城崕(100) + 辟斐・遞ｮ(200) -> 豌ｴ邏辷・匱(300) 繧・RIGHT_CLICK 縺ｧ荵励▲蜿悶ｊ
+        // RULES.add(new FusionRule("hydrogen_explosion", 100,
+        //         Set.of(100, 200), 300, SkillTrigger.RIGHT_CLICK));
+    }
+
+    public static Optional<FusedResult> tryFuseForTrigger(
+            SkillTrigger trigger,
+            int activeSkillId,
+            Map<Integer, Integer> presentSkillLevels
+    ) {
+        // 蜿ｳ繧ｯ繝ｪ繝・け蜃ｦ逅・・縺ｧ縲後い繧ｯ繝・ぅ繝悶′ inputs 縺ｮ荳驛ｨ縺ｮ縺ｨ縺阪□縺台ｹ励▲蜿悶ｋ縲肴婿驥・
+        // ・育┌髢｢菫ゅ↑繧｢繧ｯ繝・ぅ繝悶∪縺ｧ蜍晄焔縺ｫ鄂ｮ縺肴鋤縺医ｋ莠区腐繧帝∩縺代ｋ・・
+        List<FusionRule> sorted = RULES.stream()
+                .filter(r -> r.resultTrigger() == trigger)
+                .sorted(Comparator.comparingInt(FusionRule::priority).reversed()
+                        .thenComparing(FusionRule::id))
+                .toList();
+
+        for (FusionRule rule : sorted) {
+            if (!rule.inputs().contains(activeSkillId)) {
+                continue;
+            }
+            int sum = 0;
+            boolean ok = true;
+            for (int in : rule.inputs()) {
+                Integer lv = presentSkillLevels.get(in);
+                if (lv == null) { ok = false; break; }
+                sum += lv;
+            }
+            if (!ok) continue;
+
+            return Optional.of(new FusedResult(rule.resultSkillId(), sum));
+        }
+
+        return Optional.empty();
+    }
+}
+
+==========================================
+File: skill\impl\ArmorToughnessEnhanceSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import java.util.UUID;
+
+/**
+ * public SkillRarity rarity() {
+ *     return SkillRarity.[縺薙％縺ｧ莉･荳九・繝ｬ繧｢繝ｪ繝・ぅ繧定ｨｭ螳咯;
+ * }
+ * 繝ｬ繧｢繝ｪ繝・ぅ荳隕ｧ
+ * COMMON(繝・ヵ繧ｩ繝ｫ繝・
+ * RARE
+ * HYPE
+ * EPIC
+ * EXTEND
+ */
+@AutoSkill(numericId = 776)
+public class ArmorToughnessEnhanceSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "armor_toughness_enhance");
+
+    private static final UUID U_HEAD  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b201");
+    private static final UUID U_CHEST = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b202");
+    private static final UUID U_LEGS  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b203");
+    private static final UUID U_FEET  = UUID.fromString("7a6b7c1a-2a6f-4c1d-9c5d-1d3a0a11b204");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        // 10遘偵↓1蝗槭□縺第峩譁ｰ・・0tps諠ｳ螳夲ｼ・
+        if ((player.tickCount % 200) != 0) return;
+
+        int n = Math.max(ctx.getLevel(), 1);
+        int bonusToughness = (int) Math.floor(2.0 * n - Math.sqrt(2.0 * n));
+
+        UUID uuid = uuidFor(ctx.getSlot());
+        if (uuid == null) return;
+
+        AttributeInstance inst = player.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (inst == null) return;
+
+        inst.removeModifier(uuid);
+
+        if (bonusToughness <= 0) return;
+
+        inst.addTransientModifier(new AttributeModifier(
+                uuid,
+                "expansionskills:armor_toughness_enhance",
+                bonusToughness,
+                AttributeModifier.Operation.ADDITION
+        ));
+    }
+
+    private static UUID uuidFor(SkillSlot slot) {
+        return switch (slot) {
+            case HELMET -> U_HEAD;
+            case CHEST -> U_CHEST;
+            case LEGS -> U_LEGS;
+            case BOOTS -> U_FEET;
+            default -> null;
+        };
+    }
+}
+
+==========================================
+File: skill\impl\ArsonistSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.AutoSkill;
+import com.div.expansionskills.skill.ExSkill;
+import com.div.expansionskills.skill.SkillContext;
+import com.div.expansionskills.skill.SkillRole;
+import com.div.expansionskills.skill.SkillSlot;
+import com.div.expansionskills.skill.SkillTrigger;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.EnumSet;
+
+/**
+ * 謾ｾ轣ｫ鬲・
+ * - 轣ｫ謇鍋浹縺ｨ謇薙■驥代↓莉倅ｸ取Φ螳・ * - 繝｡繧､繝ｳ繝上Φ繝峨〒謾ｻ謦・☆繧九→蟇ｾ雎｡繧堤匱轣ｫ縺輔○繧・ */
+@AutoSkill(numericId = 110)
+public class ArsonistSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "arsonist");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_ATTACK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onAttack(SkillContext ctx, LivingHurtEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        if (!ctx.getSourceStack().is(Items.FLINT_AND_STEEL)) return;
+
+        LivingEntity target = event.getEntity();
+
+        int level = Math.max(ctx.getLevel(), 1);
+        int seconds = 3 * level;
+        target.setSecondsOnFire(seconds);
+
+        }
+    }
+
+
+
+==========================================
+File: skill\impl\BlinkTeleportSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 211)
+public class BlinkTeleportSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "blink_teleport");
+
+    @Override
+    public ResourceLocation id() { return ID; }
+
+    @Override
+    public SkillRole role() { return SkillRole.ACTIVE; } // Tooltip蛻・｡槭→縺ｯ蛻･縲ら匱蜍輔・騾壼ｸｸ繧ｹ繧ｭ繝ｫ縺ｨ縺励※謇ｱ縺・
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EPIC;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    /**
+     * 騾壼ｸｸ繧ｹ繧ｭ繝ｫ・壼承繧ｯ繝ｪ繝・け縺ｧ逋ｺ蜍・
+     * Runtime縺・RightClickItem 繧呈ｸ｡縺励※縺上ｋ蜑肴署縺ｮ螳溯｣・・
+     * 繧ゅ＠ RightClickBlock 縺励°譚･縺ｪ縺・↑繧峨ヽuntime蛛ｴ縺ｧ縺薙・繝｡繧ｽ繝・ラ縺悟他縺ｰ繧後ｋ繧医≧縺ｫ縺吶ｋ縺九・
+     * 縺ゅｋ縺・・荳九・縲瑚｣懷勧繝｡繧ｽ繝・ラ縲阪ｒ RightClickBlock 縺九ｉ繧ょ他縺ｶ繧医≧縺ｫ縺吶ｋ縲・
+     */
+    @Override
+    public void onRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        runBlink(ctx, event);
+    }
+
+    // 窶ｻEx驕狗畑縺ｯ縺励↑縺・・縺ｧ遨ｺ縺ｧOK・医◆縺縺由untime縺瑚ｪ､縺｣縺ｦ縺薙▲縺｡繧貞他繧薙〒縺・ｋ縺ｪ繧臥匱蜍輔＠縺ｪ縺・ｼ・
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        // no-op
+    }
+
+    private void runBlink(SkillContext ctx, PlayerInteractEvent event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 縲悟殴縺ｫ莉倥￠繧区Φ螳壹阪↑繧画ｮ九☆縲る％蜈ｷ蜈ｨ闊ｬ縺ｧ菴ｿ縺・◆縺・↑繧峨％縺ｮif繧呈ｶ医☆
+        if (!(ctx.getSourceStack().getItem() instanceof SwordItem)) return;
+
+        // 繧ｳ繧ｹ繝茨ｼ亥ｿ・ｦ√↑繧芽ｪｿ謨ｴ・・
+        if (player.getFoodData().getFoodLevel() <= 0) return;
+
+        Level level = player.level();
+
+        // 隕也ｷ壽婿蜷代↓譛螟ｧ14m
+        Vec3 start = player.getEyePosition();
+        Vec3 end = start.add(player.getLookAngle().scale(14));
+
+        HitResult hit = level.clip(new ClipContext(
+                start, end,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+
+        Vec3 target = hit.getLocation();
+
+        // 繝悶Ο繝・け縺ｫ蠖薙◆縺｣縺溷ｴ蜷茨ｼ壼ｽ薙◆縺｣縺滄擇縺ｮ縲梧焔蜑搾ｼ育ｩｺ豌怜・・峨阪∈縺壹ｉ縺・
+        if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
+            Direction dir = bhr.getDirection();
+            BlockPos bp = bhr.getBlockPos().relative(dir);
+            target = Vec3.atBottomCenterOf(bp);
+        }
+
+        // 螢∝・髦ｲ豁｢・郁ｶｳ蜈・ｼ矩ｭ・・
+        BlockPos feet = BlockPos.containing(target);
+        BlockPos head = feet.above();
+
+        if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) return;
+        if (!level.getBlockState(head).getCollisionShape(level, head).isEmpty()) return;
+
+        // 螳溯｡・
+        player.teleportTo(target.x, target.y, target.z);
+
+        // 遨ｺ閻ｹ豸郁ｲｻ・哥oodData.eat 縺ｯ譛ｬ譚･蜉邂礼畑縺ｪ縺ｮ縺ｧ縲√％縺薙′蜉ｹ縺九↑縺・謖吝虚縺梧ｪ縺励＞縺ｪ繧牙挨譁ｹ蠑上↓蛻・崛
+        player.getFoodData().eat(-1, 0);
+
+        // 1遘偵け繝ｼ繝ｫ
+        ctx.setCooldownTicks(20);
+
+        // 蜿ｳ繧ｯ繝ｪ繝・け繧呈ｶ郁ｲｻ・井ｻ門・逅・→遶ｶ蜷医＠縺ｫ縺上￥・・
+        event.setCanceled(true);
+        if (event instanceof PlayerInteractEvent.RightClickItem) {
+            ((PlayerInteractEvent.RightClickItem) event).setCancellationResult(InteractionResult.SUCCESS);
+        } else if (event instanceof PlayerInteractEvent.RightClickBlock) {
+            ((PlayerInteractEvent.RightClickBlock) event).setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+}
+
+==========================================
+File: skill\impl\ContinuousConmatSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.food.FoodData;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 邯咏ｶ壽姶髣俶橿豕・
+ * - 繧ｭ繝ｫ譎ゅ↓HP縺ｨ貅閻ｹ蠎ｦ繧貞屓蠕ｩ
+ */
+@AutoSkill(numericId = 140)
+public class ContinuousConmatSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "continuous_combat");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_KILL);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 縺ｩ縺薙↓莉倥＞縺ｦ縺・※繧０K
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onKill(SkillContext ctx, LivingDeathEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+
+        int level = Math.max(ctx.getLevel(), 1);
+
+        // HP蝗槫ｾｩ・・ = 1繝上・繝茨ｼ・        float healAmount = 3.5F * level;
+        player.heal(healAmount);
+
+        // 貅閻ｹ蠎ｦ蝗槫ｾｩ・・ = 閧・蛟九・繧難ｼ・        int foodAmount = 2 * level;
+        FoodData foodData = player.getFoodData();
+        float saturation = 0.4F * level;
+        foodData.eat(foodAmount, saturation);
+    }
+}
+
+==========================================
+File: skill\impl\DefenseReinforcementSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import java.util.UUID;
+
+@AutoSkill(numericId = 775)
+public class DefenseReinforcementSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "defense_reinforcement");
+
+    // 繧ｹ繝ｭ繝・ヨ縺斐→縺ｫ蝗ｺ螳啅UID・磯㍾隍・ｻ倅ｸ弱・谿狗蕗髦ｲ豁｢縺ｮ隕・ｼ・
+    private static final UUID U_HEAD  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a101");
+    private static final UUID U_CHEST = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a102");
+    private static final UUID U_LEGS  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a103");
+    private static final UUID U_FEET  = UUID.fromString("3b2dcbf0-56c2-4b11-b9d8-9f9f2a25a104");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.HELMET, SkillSlot.CHEST, SkillSlot.LEGS, SkillSlot.BOOTS);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        // 10遘偵↓1蝗槭□縺第峩譁ｰ・・0tps諠ｳ螳夲ｼ・
+        if ((player.tickCount % 200) != 0) return;
+
+        int n = Math.max(ctx.getLevel(), 1);
+        int bonusArmor = (int) Math.floor(n * Math.sqrt(n));
+
+        UUID uuid = uuidFor(ctx.getSlot());
+        if (uuid == null) return;
+
+        AttributeInstance inst = player.getAttribute(Attributes.ARMOR);
+        if (inst == null) return;
+
+        // 閾ｪ蛻・・UUID縺縺代・豈主屓豸医＠縺ｦ縺九ｉ莉倥￠逶ｴ縺呻ｼ井ｻ倥￠譖ｿ縺医・繝ｬ繝吶Ν螟牙喧縺ｫ霑ｽ蠕難ｼ・
+        inst.removeModifier(uuid);
+
+        if (bonusArmor <= 0) return;
+
+        inst.addTransientModifier(new AttributeModifier(
+                uuid,
+                "expansionskills:defense_reinforcement",
+                bonusArmor,
+                AttributeModifier.Operation.ADDITION
+        ));
+    }
+
+    private static UUID uuidFor(SkillSlot slot) {
+        return switch (slot) {
+            case HELMET -> U_HEAD;
+            case CHEST -> U_CHEST;
+            case LEGS -> U_LEGS;
+            case BOOTS -> U_FEET;
+            default -> null;
+        };
+    }
+}
+
+==========================================
+File: skill\impl\DemolitionSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 逋ｺ遐ｴ:
+ * - 繝励Ξ繧､繝､繝ｼ縺後く繝ｫ繧貞叙縺｣縺滉ｽ咲ｽｮ縺ｧ辷・匱繧定ｵｷ縺薙☆
+ * - QOL縺御ｸ九′繧九・縺ｧ蝨ｰ蠖｢遐ｴ螢翫・辟｡縺・ */
+@AutoSkill(numericId = 130)
+public class DemolitionSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "demolition");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_KILL);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 縺ｩ縺薙↓莉倥＞縺ｦ縺・※繧ら匱蜍募庄閭ｽ
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onKill(SkillContext ctx, LivingDeathEvent event) {
+        var player = ctx.getPlayer();
+        if (player == null) {
+            return;
+        }
+        LivingEntity victim = event.getEntity();
+        Level level = victim.level();
+
+        if (level.isClientSide()) {
+            return;
+        }
+
+        int skillLevel = Math.max(ctx.getLevel(), 1);
+        // 辷・匱螽∝鴨縺ｯ繝ｬ繝吶Ν縺ｫ蠢懊§縺ｦ蟆代＠莨ｸ縺ｰ縺呻ｼ・NT=4.0 縺上ｉ縺・ｒ繧､繝｡繝ｼ繧ｸ・・        float power = 2.5F + skillLevel;
+
+        level.explode(
+                player,
+                victim.getX(),
+                victim.getY(),
+                victim.getZ(),
+                power,
+                Level.ExplosionInteraction.NONE
+        );
+    }
+}
+
+==========================================
+File: skill\impl\ForbiddenThunderSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+import java.util.EnumSet;
+//蝨ｧ蛟堤噪陬ｽ蝨ｧ蜉・邨ら乢縺ｾ縺ｧ騾夂畑縺吶ｋ迸ｬ髢鍋↓蜉・
+//Shift蜿ｳ繧ｯ繝ｪ繝・け縺ｧ蜻ｨ蝗ｲ縺ｫ謾ｻ謦・鴨蜿ら・縺ｮ髮ｷ繧帝剄繧峨☆
+@AutoSkill(numericId = 212)
+public class ForbiddenThunderSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "forbidden_thunder");
+
+    @Override
+    public ResourceLocation id() { return ID; }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.HYPE;
+    }
+    @Override
+    public SkillRole role() { return SkillRole.ACTIVE; }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.SHIFT_RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+        if (!(ctx.getSourceStack().getItem() instanceof SwordItem)) return;
+
+        int lv = Math.min(ctx.getLevel(), 5);
+        double radius = 14 + lv;
+
+        Level level = player.level();
+
+        AABB area = new AABB(
+                player.getX() - radius, player.getY() - radius, player.getZ() - radius,
+                player.getX() + radius, player.getY() + radius, player.getZ() + radius
+        );
+
+        double atk = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double mul = Math.min(1.5 + lv * 0.5, 2.5);
+        float damage = (float)(atk * mul);
+
+        for (LivingEntity e : level.getEntitiesOfClass(
+                LivingEntity.class, area,
+                ent -> ent != player && ent.isAlive()
+        )) {
+            // 隕冶ｦ夂畑 髮ｷ
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                bolt.moveTo(e.position());
+                level.addFreshEntity(bolt);
+            }
+
+            // 繝繝｡繝ｼ繧ｸ縺ｯ迢ｬ遶・
+            e.hurt(level.damageSources().lightningBolt(), damage);
+        }
+
+        ctx.setCooldownTicks(20);
+        event.setCanceled(true);
+    }
+}
+
+==========================================
+File: skill\impl\GamblingLifeSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.EnumSet;
+import java.util.List;
+
+import com.div.expansionskills.skill.AutoSkill;
+
+// 繧ｹ繧ｭ繝ｫ蜷榊多縺後￠縺ｮ雉ｭ蜊壹∵判謦・☆繧九◆縺ｳ遒ｺ邇・〒辷・匱縺吶ｋ
+// 辷・匱縺ｮ閾ｪ蛯ｷ繝繝｡繝ｼ繧ｸ縺ｯ譛螟ｧ菴灘鴨35%+迴ｾ蝨ｨ菴灘鴨35%+12繝繝｡繝ｼ繧ｸ
+// 縺｡繧・ｓ縺ｨ蟇ｾ遲悶＠縺ｦ繧ょ､壼・豁ｻ縺ｬ
+@AutoSkill(numericId = 200)
+public class GamblingLifeSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "gambling_life");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.ON_ATTACK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onAttack(SkillContext ctx, LivingHurtEvent event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 閾ｪ辷・｢ｺ邇・ｼ・v1=7%, Lv3=4%・・        int lv = Math.max(ctx.getLevel(), 1);
+        float chance = calcChance(lv);
+
+        if (player.getRandom().nextFloat() < chance) {
+            Level level = player.level();
+
+            // 窶懷､ｧ辷・匱窶晄─・啜NT(4)繧医ｊ螟ｧ縺阪ａ縲ょｿ・ｦ√↑繧峨％縺薙□縺題ｪｿ謨ｴ縲・            float power = 8.0F;
+
+            level.explode(
+                    player,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    power,
+                    Level.ExplosionInteraction.NONE
+            );
+
+            // 辷・匱縺ｫ繧医ｋ閾ｪ蛯ｷ繝繝｡繝ｼ繧ｸ・井ｻ墓ｧ假ｼ・            // 譛螟ｧ菴灘鴨35% + 迴ｾ蝨ｨ菴灘鴨35% + 12
+            float selfDamage = (player.getMaxHealth() * 0.35F) + (player.getHealth() * 0.35F) + 12.0F;
+            DamageSource src = player.damageSources().generic();
+            player.hurt(src, selfDamage);
+        }
+    }
+
+    @Override
+    public List<String> tooltipDescriptionKeys() {
+        var rl = id();
+        return List.of(
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.1",
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.2",
+                "skill." + rl.getNamespace() + "." + rl.getPath() + ".desc.3"
+        );
+    }
+
+    private static float calcChance(int lv) {
+        // Lv1=0.07, Lv2=0.055, Lv3=0.04, Lv4+=0.04・井ｸ矩剞4%・・        float c = 0.07F - (lv - 1) * 0.015F;
+        if (c < 0.04F) c = 0.04F;
+        return c;
+    }
+}
+
+==========================================
+File: skill\impl\InheritedMythSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+// 雜・ｿ繝ｬ繧｢繧ｹ繧ｭ繝ｫ縲り蝉ｹ・ｒ螳溯ｳｪ逧・↑辟｡髯舌↓縺吶ｋ縲ょ・逅・→縺励※縺ｯ縲・遘偵↓荳蠎ｦ閠蝉ｹ・ｒ譛螟ｧ縺ｫ謌ｻ縺・@AutoSkill(numericId = 1)
+public class InheritedMythSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "inherited_myth");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 5遘偵↓1蝗槭□縺大虚縺九☆・・ASSIVE縺ｯ豈守ｧ偵↑縺ｮ縺ｧ繧ｯ繝ｼ繝ｫ繝繧ｦ繝ｳ縺ｧ髢灘ｼ輔￥・・        // 縺薙％縺ｧ cooldownTicks 繧定ｨｭ螳壹☆繧九→縲ヾkillPassiveTickEvents 蛛ｴ縺・Capability 縺ｫ譖ｸ縺・※縺上ｌ繧玖ｨｭ險・        ctx.setCooldownTicks(100);
+
+        ItemStack stack = ctx.getSourceStack();
+        if (stack == null || stack.isEmpty()) return;
+
+        if (!stack.isDamageableItem()) return;
+        if (stack.getDamageValue() <= 0) return;
+
+        // 閠蝉ｹ・怙螟ｧ蝗槫ｾｩ・・繝繝｡繝ｼ繧ｸ蛟､繧・・・        stack.setDamageValue(0);
+    }
+}
+
+==========================================
+File: skill\impl\InstantBrewPoisonSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 223)
+public class InstantBrewPoisonSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "instant_brew_poison");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        Level level = player.level();
+
+        int skillLv = Math.max(ctx.getLevel(), 1);
+        int durationTicks = (skillLv * 15 + 30) * 20;
+        int amplifier = skillLv - 1;
+
+        // 繧ｹ繝励Λ繝・す繝･繝昴・繧ｷ繝ｧ繝ｳ逕滓・
+        ItemStack potion = new ItemStack(Items.SPLASH_POTION);
+        potion.getOrCreateTag().putString("Potion", "minecraft:water");
+
+        MobEffectInstance poison =
+                new MobEffectInstance(MobEffects.POISON, durationTicks, amplifier);
+
+        net.minecraft.world.item.alchemy.PotionUtils.setCustomEffects(
+                potion, java.util.List.of(poison)
+        );
+
+        // 謚墓憧
+        Vec3 look = player.getLookAngle();
+        var entity = new net.minecraft.world.entity.projectile.ThrownPotion(level, player);
+        entity.setItem(potion);
+        entity.shoot(look.x, look.y, look.z, 1.2F, 0.5F);
+        level.addFreshEntity(entity);
+
+        ctx.setCooldownTicks(20);
+        event.setCanceled(true);
+    }
+}
+
+==========================================
+File: skill\impl\PestClock.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.EnumSet;
+import java.util.List;
+
+@AutoSkill(numericId = 4)
+public class PestClock
+        implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "pest_clock");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.SHIFT_RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.EX;
+    }
+
+    @Override
+    public void onShiftRightClick(SkillContext ctx, PlayerInteractEvent.RightClickItem event) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        int skillLv = Math.max(ctx.getLevel(), 1);
+
+        // 繧ｯ繝ｼ繝ｫ繧ｿ繧､繝 15遘・
+        ctx.setCooldownTicks(15 * 20);
+
+        Level level = player.level();
+
+        // 遽・峇 20m・亥濠蠕・ｼ・
+        double radius = 20.0;
+        double r2 = radius * radius;
+
+        BlockPos p = player.blockPosition();
+        var box = player.getBoundingBox().inflate(radius);
+
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e.isAlive()
+                        && e != player
+                        && !e.isAlliedTo(player)
+                        && player.canAttack(e)
+                        && player.distanceToSqr(e) <= r2
+        );
+
+        if (targets.isEmpty()) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
+        for (LivingEntity target : targets) {
+            MobEffectInstance poison = target.getEffect(MobEffects.POISON);
+
+            // 譚｡莉ｶ: 豈偵ｒ謖√▲縺ｦ縺・↑縺・竊・繧ｹ繧ｭ繝ｫLv縺ｨ蜷悟､縺ｮ豈偵ｒ15遘剃ｻ倅ｸ・
+            if (poison == null) {
+                int duration = 15 * 20;
+                int amplifier = skillLv - 1;
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, duration, amplifier));
+                continue;
+            }
+
+            // 譚｡莉ｶ: 豈偵ｒ謖√▲縺ｦ縺・ｋ 竊・谿九ｊ繝繝｡繝ｼ繧ｸ邂怜・ 竊・Lv * 300% 蛟阪・繝繝｡繝ｼ繧ｸ 竊・豈貞炎髯､
+            float remainingPoisonDamage = estimateRemainingPoisonDamage(poison);
+
+            float damage = remainingPoisonDamage * (skillLv * 3.0f);
+
+            // 縲碁亟蠕｡蜉帙↑縺ｩ繧堤┌隕悶搾ｼ・armor/閠先ｧ/霆ｽ貂帙ｒ騾壹＆縺ｪ縺・ｈ縺・↓縲∫峩謗･HP繧貞炎繧・
+            // ・・urt() 繧剃ｽｿ縺・→髦ｲ蜈ｷ繧・先ｧ縺ｧ貂帙ｋ蜿ｯ閭ｽ諤ｧ縺後≠繧九◆繧・ｼ・
+            float newHp = target.getHealth() - damage;
+            target.removeEffect(MobEffects.POISON);
+
+            if (newHp <= 0.0f) {
+                // kill・亥次蝗謇ｱ縺・・繝励Ξ繧､繝､繝ｼ・・
+                target.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+            } else {
+                target.setHealth(newHp);
+            }
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /**
+     * 豈偵・縲梧ｮ九ｊ繝繝｡繝ｼ繧ｸ縲阪ｒ讎らｮ励☆繧九・
+     * Poison縺ｯ蝓ｺ譛ｬ縲御ｸ螳夐俣髫斐＃縺ｨ縺ｫ 1 繝繝｡繝ｼ繧ｸ縲阪↑縺ｮ縺ｧ縲・
+     * 谿九ｊduration / tickInterval 縺ｧ谿九ｊ繝偵ャ繝域焚繧貞・縺励※ 1繝繝｡/繝偵ャ繝医〒遨阪・縲・
+     */
+    private static float estimateRemainingPoisonDamage(MobEffectInstance poison) {
+        int duration = poison.getDuration();
+        int amp = poison.getAmplifier();
+
+        // Vanilla縺ｮ豈抵ｼ夐俣髫斐・ 25 >> amp・・mp縺碁ｫ倥＞縺ｻ縺ｩ騾溘＞・・
+        // 荳矩剞1tick
+        int interval = 25 >> Math.min(amp, 30);
+        if (interval < 1) interval = 1;
+
+        int remainingHits = duration / interval;
+        if (remainingHits < 0) remainingHits = 0;
+
+        // 1繝偵ャ繝・1繝繝｡繝ｼ繧ｸ縺ｨ縺励※讎らｮ・
+        return (float) remainingHits;
+    }
+}
+
+==========================================
+File: skill\impl\ReassuranceSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+//繧ｹ繧ｭ繝ｫ蜷阪・螳牙ｿ・─縲る亟蠕｡蜉帙′20莉･荳翫↑繧・遘偵↓2繝上・繝・P繧貞屓蠕ｩ縺吶ｋ縲ゅ§縺､縺ｯ縺ｨ縺ｦ繧ょｼｷ縺・@AutoSkill(numericId = 160)
+public class ReassuranceSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "reassurance");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        // 譚｡莉ｶ・夐亟蠕｡蜉・0莉･荳奇ｼ磯亟蜈ｷ縺ｪ縺ｩ縺ｧ蠅励∴繧区怙邨ょ､・・        if (player.getArmorValue() < 20) {
+            return;
+        }
+
+        // 5遘偵↓1蝗・        ctx.setCooldownTicks(100);
+
+        // 邱ｩ繧・°縺ｫ蝗槫ｾｩ・・繝上・繝・= 4.0F
+        if (player.getHealth() < player.getMaxHealth()) {
+            player.heal(4.0F);
+        }
+    }
+}
+
+==========================================
+File: skill\impl\SearchSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+
+import java.util.EnumSet;
+import java.util.List;
+import com.div.expansionskills.skill.AutoSkill;
+
+/**
+ * 繧ｵ繝ｼ繝・
+ * - 繝倥Ν繝｡繝・ヨ縺ｫ莉倅ｸ・ * - PASSIVE_TICK 縺ｧ蜻ｨ蝗ｲ 18m 縺ｮ謨ｵ縺ｫ逋ｺ蜈峨ｒ莉倅ｸ弱＠邯壹￠繧・ * - 繝ｬ繝吶Ν縺ｮ讎ょｿｵ辟｡縺・ */
+@AutoSkill(numericId = 120)
+public class SearchSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "search");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        // 鬆ｭ陬・ｙ縺ｫ莉倥＞縺ｦ縺・ｋ縺ｨ縺阪□縺第怏蜉ｹ
+        return EnumSet.of(SkillSlot.HELMET);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        // 莉倅ｸ惹ｽ咲ｽｮ繧ゅ・繝ｫ繝｡繝・ヨ髯仙ｮ・        return EnumSet.of(SkillSlot.HELMET);
+    }
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        var player = ctx.getPlayer();
+        var level = player.level();
+        if (level.isClientSide()) {
+            return;
+        }
+
+        int skillLevel = Math.max(ctx.getLevel(), 1);
+        double radius = 18.0D;
+        int duration = 40; // 2遘堤ｨ句ｺｦ繧貞ｮ壽悄逧・↓譖ｴ譁ｰ
+
+        var aabb = player.getBoundingBox().inflate(radius);
+        List<LivingEntity> targets = level.getEntitiesOfClass(
+                LivingEntity.class,
+                aabb,
+                e -> e instanceof Enemy && e.isAlive() && e != player
+        );
+
+        for (LivingEntity target : targets) {
+            target.addEffect(new MobEffectInstance(
+                    MobEffects.GLOWING,
+                    duration,
+                    0,
+                    true,   // ambient
+                    false   // showParticles
+            ));
+        }
+    }
+}
+
+==========================================
+File: skill\impl\ShortRangeTransferSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 230)
+public class ShortRangeTransferSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "short_range_transfer");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.MAINHAND);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.RARE;
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        Level level = player.level();
+
+        if (level.isClientSide) return;
+        if (player.isSpectator()) return;
+
+        // 莉倅ｸ主ｯｾ雎｡・壼殴 or 繝斐ャ繧ｱ繝ｫ・医Γ繧､繝ｳ繝上Φ繝会ｼ・
+        ItemStack main = player.getMainHandItem();
+        if (main.isEmpty()) return;
+
+        boolean isSword = main.getItem() instanceof SwordItem;
+        boolean isPickaxe = main.getItem() instanceof PickaxeItem;
+        if (!isSword && !isPickaxe) return;
+
+        // 繧ｪ繝輔ワ繝ｳ繝会ｼ啜NT or 繝槭げ繝槭ヰ繧ｱ繝・
+        ItemStack off = player.getOffhandItem();
+        if (off.isEmpty()) return;
+
+        boolean offIsTnt = off.is(Items.TNT);
+        boolean offIsLavaBucket = off.is(Items.LAVA_BUCKET);
+        if (!offIsTnt && !offIsLavaBucket) return;
+
+        // 霍晞屬・壼渕譛ｬ14m縲√ヴ繝・こ繝ｫ縺ｪ繧・4m
+        double maxDist = 14.0 + (isPickaxe ? 4.0 : 0.0);
+
+        Vec3 eye = player.getEyePosition(1.0F);
+        Vec3 look = player.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(maxDist));
+
+        BlockHitResult hit = level.clip(new ClipContext(
+                eye, end,
+                ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+
+        // ===== 繝槭げ繝槭ヰ繧ｱ繝・=====
+        if (offIsLavaBucket) {
+            // 14m莉･蜀・↓繝悶Ο繝・け縺檎┌縺代ｌ縺ｰ荳咲匱・域ｶ郁ｲｻ縺ｪ縺暦ｼ・
+            if (hit.getType() != HitResult.Type.BLOCK) return;
+
+            BlockPos basePos = hit.getBlockPos();
+            Direction face = hit.getDirection();
+            BlockPos placePos = basePos.relative(face);
+
+            // 鄂ｮ縺代↑縺・↑繧我ｸ咲匱・域ｶ郁ｲｻ縺ｪ縺暦ｼ・
+            if (!level.isInWorldBounds(placePos)) return;
+            if (!level.getBlockState(placePos).isAir()) return;
+            if (!player.mayUseItemAt(placePos, face, off)) return;
+
+            level.setBlock(placePos, Blocks.LAVA.defaultBlockState(), 3);
+
+            // 繝槭げ繝槭ヰ繧ｱ繝・竊・繝舌こ繝・ｼ域・蜉滓凾縺ｮ縺ｿ・・
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.BUCKET));
+
+            ctx.setCooldownTicks(20);
+            return;
+        }
+
+        // ===== TNT・亥叉辷・ｴ + 蝨ｰ蠖｢遐ｴ螢翫↑縺暦ｼ・====
+        Vec3 boomPos;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            Vec3 loc = hit.getLocation();
+            Vec3 n = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+            boomPos = loc.add(n.scale(0.35)); // 蟆代＠螟悶∈
+        } else {
+            boomPos = end; // 譛螟ｧ霍晞屬蝨ｰ轤ｹ
+        }
+
+        // TNT逶ｸ蠖薙・螽∝鴨=4.0F縲∫↓縺ｯ蜃ｺ縺輔↑縺・∝慍蠖｢遐ｴ螢翫↑縺・
+        level.explode(
+                player,
+                boomPos.x, boomPos.y, boomPos.z,
+                4.0F,
+                false,
+                Level.ExplosionInteraction.NONE
+        );
+
+        // TNT豸郁ｲｻ・・蛟具ｼ・
+        off.shrink(1);
+
+        ctx.setCooldownTicks(20);
+    }
+}
+
+==========================================
+File: skill\impl\ThunderThunderSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+import com.div.expansionskills.skill.AutoSkill;
+//繧ｹ繧ｭ繝ｫ蜷阪・髮ｻ髮ｻ霓滄峭縲り・霄ｫ縺ｫ髮ｷ縺碁剄繧九′縲√°繧上ｊ縺ｫ繝ｬ繝吶Ν縺ｫ蠢懊§縺溘お繝輔ぉ繧ｯ繝医ｒ蠕励ｋ
+@AutoSkill(numericId = 150)
+public class ThunderThunderSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "thunder_thunder");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.RIGHT_CLICK);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.ANY);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public void onRightClick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null) return;
+        if (player.level().isClientSide()) return;
+
+        int lv = Math.max(ctx.getLevel(), 1);
+
+        // 繧ｯ繝ｼ繝ｫ繝繧ｦ繝ｳ・・0遘抵ｼ俄ｦ荳崎ｦ√↑繧・縺ｫ縺励※OK
+        ctx.setCooldownTicks(200);
+
+        // 髮ｷ繧定・蛻・↓關ｽ縺ｨ縺呻ｼ医し繝ｼ繝舌・髯仙ｮ夲ｼ・        if (player.level() instanceof ServerLevel serverLevel) {
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
+            if (bolt != null) {
+                bolt.moveTo(player.getX(), player.getY(), player.getZ());
+                serverLevel.addFreshEntity(bolt);
+            }
+        }
+
+        // 繝舌ヵ莉倅ｸ趣ｼ壽凾髢薙→蠑ｷ縺輔・繝ｬ繝吶Ν萓晏ｭ・        // 蜉ｹ譫懈凾髢難ｼ・0+lv莠御ｹ・5遘・        int duration = 600 + (lv*lv + 5) * 60;
+
+        // 繧｢繝ｳ繝暦ｼ哭v1=0, Lv2=0, Lv3=1, Lv4=1窶ｦ・域･縺ｫ蠑ｷ縺上↑繧企℃縺弱↑縺・ｈ縺・椛蛻ｶ・・        int amp = (lv >= 3) ? 1 : 0;
+
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, amp, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, amp, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, amp, true, true));
+    }
+}
+
+==========================================
+File: skill\impl\WingsOfFreedomSkill.java
+==========================================
+package com.div.expansionskills.skill.impl;
+
+import com.div.expansionskills.ExpansionSkills;
+import com.div.expansionskills.skill.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumSet;
+
+@AutoSkill(numericId = 2)
+public class WingsOfFreedomSkill implements ExSkill {
+
+    private static final ResourceLocation ID =
+            new ResourceLocation(ExpansionSkills.MODID, "wings_of_freedom");
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+    @Override
+    public SkillRarity rarity() {
+        return SkillRarity.EXTEND;
+    }
+    @Override
+    public EnumSet<SkillTrigger> triggers() {
+        return EnumSet.of(SkillTrigger.PASSIVE_TICK);
+    }
+
+    @Override
+    public SkillRole role() {
+        return SkillRole.ACTIVE;
+    }
+
+    @Override
+    public EnumSet<SkillSlot> validSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public EnumSet<SkillSlot> allowedAttachSlots() {
+        return EnumSet.of(SkillSlot.CHEST);
+    }
+
+    @Override
+    public SkillCategory tooltipCategory() {
+        return SkillCategory.PASSIVE;
+    }
+
+    @Override
+    public void onTick(SkillContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || player.level().isClientSide()) return;
+
+        if (!player.getAbilities().mayfly) {
+            player.getAbilities().mayfly = true;
+            player.onUpdateAbilities();
+        }
+    }
+}
+

@@ -1,0 +1,117 @@
+{
+  "tier": "exskills:extend",
+
+  "altar_pattern": [
+    "     %     ",
+    "   %   %   ",
+    "           ",
+    " %       % ",
+    "           ",
+    "%         %",
+    "           ",
+    " %       % ",
+    "           ",
+    "   %   %   ",
+    "     %     "
+  ],
+  "altar_legend": {},
+
+  "decorations": [
+    {
+      "dy": -1,
+      "pattern": [
+        "     X     ",
+        "   X   X   ",
+        "  Y     Y  ",
+        " X  AAA  X ",
+        "   ABCBA   ",
+        "X  ACBCA  X",
+        "   ABCBA   ",
+        " X  AAA  X ",
+        "  Y     Y  ",
+        "   X   X   ",
+        "     X     "
+      ],
+      "legend": {
+        "A": { "block": "minecraft:end_portal_frame" },
+        "B": { "block": "minecraft:netherite_block" },
+        "C": { "block": "minecraft:glowstone" },
+        "X": { "block": "minecraft:respawn_anchor" },
+        "Y": { "block": "minecraft:beacon" }
+      }
+    },
+    {
+      "dy": -2,
+      "pattern": [
+        "     A     ",
+        " BBBCDCBBB ",
+        " BBBEEEBBB ",
+        " BBBCDCBBB ",
+        " CECCDCCEC ",
+        "ADEDDFDDEDA",
+        " CECCDCCEC ",
+        " BBBCDCBBB ",
+        " BBBEEEBBB ",
+        " BBBCDCBBB ",
+        "     A     "
+      ],
+      "legend": {
+        "A": { "block": "minecraft:lodestone" },
+        "B": { "block": "minecraft:emerald_block" },
+        "C": { "block": "minecraft:reinforced_deepslate" },
+        "D": { "block": "minecraft:obsidian" },
+        "E": { "block": "minecraft:enchanting_table" },
+        "F": { "block": "minecraft:budding_amethyst" }
+      }
+    },
+    {
+      "dy": -3,
+      "pattern": [
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA",
+        "AAAAAAAAAAA"
+      ],
+      "legend": {
+        "A": { "block": "minecraft:bedrock" }
+      }
+    }
+  ],
+
+  "category_weights": { "normal": 3, "passive": 3, "extend": 3 },
+
+  "rarity_weights": { "epic": 1, "extend": 1 },
+
+  "heart_biases": [
+    {
+      "heart_item": { "item": "exskills:starlight_ore" },
+      "rarity_weights": { "epic": 9, "extend": 1 }
+    },
+    {
+      "heart_item": { "item": "exskills:jupitate_ore" },
+      "rarity_weights": { "epic": 2, "extend": 1 }
+    },
+    {
+      "heart_item": { "item": "minecraft:dragon_egg" },
+      "rarity_weights": { "epic": 1, "extend": 9 }
+    }
+  ],
+
+  "require_all_altars_filled": true,
+  "altar_fill_ingredient": { "item": "minecraft:nether_star" },
+
+  "altar_item_biases": [
+    { "item": "exskills:starlight_ore", "add_category_weights": { "passive": 1 } },
+    { "item": "minecraft:recovery_compass", "add_category_weights": { "extend": 1 } },
+    { "item": "minecraft:silence_armor_trim_smithing_template", "add_category_weights": { "normal": 1 } }
+  ,
+    { "item": "minecraft:nether_star", "add_category_weights": {} }
+  ]
+}

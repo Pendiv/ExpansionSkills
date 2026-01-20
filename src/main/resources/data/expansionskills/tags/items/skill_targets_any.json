@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stick",
+    "minecraft:iron_sword",
+    "minecraft:diamond_sword"
+  ]
+}
